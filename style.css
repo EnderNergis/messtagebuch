@@ -18,7 +18,7 @@ textarea{resize:none;overflow:hidden;display:block;line-height:1.4}
 input,select,textarea{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 label,.lab{display:block;font-weight:600;font-size:15px}.soft{color:var(--soft);font-size:15px}
 .zone{background:var(--zone)}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.in>p+*,.in>*+p{margin-top:10px}.fig+p,.leg+p{margin-top:12px}
-.leiste{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--zone);padding:12px max(5vw,16px,env(safe-area-inset-right)) 12px max(5vw,16px,env(safe-area-inset-left));font-weight:600;border-bottom:1px solid var(--line)}.leiste span{flex:1 1 200px}
+.leiste{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--zone);padding:12px max(5vw,16px,env(safe-area-inset-right),calc(50vw - 430px)) 12px max(5vw,16px,env(safe-area-inset-left),calc(50vw - 430px));font-weight:600;border-bottom:1px solid var(--line)}.leiste span{flex:1 1 200px}
 form>*+*{margin-top:14px}.gross input{font-size:32px;font-weight:800;min-height:68px;text-align:center}.gross input::placeholder{color:var(--soft);opacity:.6;font-size:22px;font-weight:600}.gross p,#tzinfo{margin-top:6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden}.seg button{border:0;border-radius:0;min-height:56px;font-size:19px}.seg button[aria-pressed=true]{background:var(--deep);color:#fff}
 .chk{display:flex;gap:12px;align-items:center;min-height:46px;font-weight:400;font-size:17px}.chk span{flex:1}.chk input{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--go)}
@@ -43,3 +43,4 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 @container(max-width:350px){.mess thead{display:none}.mess tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.mess tr.mn{border-bottom:0;padding-bottom:2px}.mess td{border:0;padding:4px 0}.mess td:first-child,.mess td[colspan]{grid-column:1/-1;font-weight:600}.mess td[colspan]{font-weight:400}.mess .lb{display:block;color:var(--soft);font-size:13px}.mess strong{font-size:17px}}
 @container(max-width:300px){.e{grid-template-columns:minmax(0,1fr)}table:not(.mess){font-size:13px}table:not(.mess) th{font-size:12px}}
 .stapel{display:grid;gap:12px}
+h3{font-size:18px;margin:20px 0 4px}.hinweisbox{border:2px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}.knopf.go{border-color:var(--go)}

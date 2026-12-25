@@ -12,11 +12,13 @@ const komma=n=>String(n).replace('.',','),dez=s=>{const t=String(s).trim().repla
 let idb=null;const kanal='BroadcastChannel' in self?new BroadcastChannel('messtagebuch'):null;
 const oeffne=()=>new Promise((ok,nein)=>{const r=indexedDB.open('messtagebuch',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>nein(r.error)});
 const schreibe=ops=>new Promise((ok,nein)=>{const t=idb.transaction('docs','readwrite'),s=t.objectStore('docs');for(const[o,k,v]of ops)o==='set'?s.put(v,k):o==='leer'?s.clear():s.delete(k);t.oncomplete=()=>ok();t.onerror=t.onabort=()=>nein(t.error)}).then(async()=>{kanal?.postMessage(1);await laden()});
+/* Änderung an den Daten: Zeitpunkt merken und danach in den Ordner sichern */
+const speichere=ops=>schreibe([...ops,['set','einstellungen/app',{...app,geaendert:Date.now()}]]).then(()=>{status('');ordnerSichern()});
 const alleDocs=()=>new Promise((ok,nein)=>{const m={},r=idb.transaction('docs').objectStore('docs').openCursor();r.onsuccess=()=>{const c=r.result;if(!c)return ok(m);m[c.key]=c.value;c.continue()};r.onerror=()=>nein(r.error)});
 const FEHLER='Speichern hat nicht geklappt. Ist der Speicher des Geräts voll oder ein privates Fenster offen?';
 
-let E=[],T={},plan=[],ziele={},person={},app={},planEd=[],planNeu=false,zielNeu=false,nameNeu=false,editId=null,tab='ein',tag=ymd(new Date()),wieviel=30;
-async function laden(){const d=await alleDocs();E=[];T={};for(const[k,v]of Object.entries(d)){if(k.startsWith('messungen/'))E.push({...v,id:k.slice(10)});else if(k.startsWith('tabletten/'))T[k.slice(10)]=v}
+let roh={},E=[],T={},plan=[],ziele={},person={},app={},planEd=[],planNeu=false,zielNeu=false,nameNeu=false,editId=null,tab='ein',tag=ymd(new Date()),wieviel=30;
+async function laden(){const d=await alleDocs();roh=d;E=[];T={};for(const[k,v]of Object.entries(d)){if(k.startsWith('messungen/'))E.push({...v,id:k.slice(10)});else if(k.startsWith('tabletten/'))T[k.slice(10)]=v}
  E.sort((a,b)=>sortZ(a).localeCompare(sortZ(b)));plan=d['einstellungen/plan']?.mittel||[];ziele=d['einstellungen/ziele']||{};person=d['einstellungen/person']||{};app=d['einstellungen/app']||{};
  if(!planNeu){planEd=plan.map(x=>({...x}));zeigPlanEd()}if(!zielNeu)zeigZiele();if(!nameNeu)$('name').value=person.name||'';alles()}
 kanal&&(kanal.onmessage=()=>laden());
@@ -57,7 +59,7 @@ $('f').onsubmit=async ev=>{ev.preventDefault();$('fehler').textContent=$('hinwei
   e.tz=tz;e.kontext=e.zucker==null?'':$('kontext').value;e.ruhe=$('ruhe').checked;
  }catch(x){if(typeof x!=='string')console.error(x);$('fehler').textContent=typeof x==='string'?x:'Bitte Eingaben prüfen.';return}
  const id=editId||'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);$('speichern').disabled=true;
- try{await schreibe([['set','messungen/'+id,e]]);leer();$('hinweis').textContent='Gespeichert: '+[wert(e),e.zucker!=null?fz(e.zucker)+' '+einh():''].filter(Boolean).join(', ')+' ('+zone(e)+', '+kurz(e.datum)+')';navigator.storage?.persist?.().catch(()=>{})}catch(x){console.error(x);$('fehler').textContent=FEHLER}
+ try{await speichere([['set','messungen/'+id,e]]);leer();$('hinweis').textContent='Gespeichert: '+[wert(e),e.zucker!=null?fz(e.zucker)+' '+einh():''].filter(Boolean).join(', ')+' ('+zone(e)+', '+kurz(e.datum)+')';navigator.storage?.persist?.().then(dauer).catch(()=>{})}catch(x){console.error(x);$('fehler').textContent=FEHLER}
  $('speichern').disabled=false};
 $('abbrechen').onclick=leer;
 function bearbeite(id){const e=E.find(x=>x.id===id);if(!e)return;leer();editId=id;$('bp').value=e.sys!=null?[e.sys,e.dia,e.puls].filter(q=>q!=null).join('/'):'';$('zucker').value=e.zucker!=null?fz(e.zucker):'';$('notiz').value=e.notiz||'';$('datum').value=e.datum;$('zeit').value=e.zeit;kFest=!!e.kontext;if(kFest)$('kontext').value=e.kontext;tz=zone(e)==='tagsüber'?'':zone(e);tzFest=true;kAuto();$('ruhe').checked=!!e.ruhe;bpInfo();$('detail').open=true;$('formtitel').textContent='Messung ändern';$('abbrechen').hidden=false;$('hinweis').textContent='';zeig('ein');scrollTo(0,0)}
@@ -68,14 +70,14 @@ const reihe=()=>plan.flatMap(m=>ZEIT.filter(([k])=>m[k]>0).map(([k])=>({k:k+'|'+
 function zeigTab(){const h=ymd(new Date());$('tagname').textContent=tag===h?'Heute':lang(tag);$('tv').disabled=tag>=h;const g=T[tag]?.genommen||[],r=reihe();
  $('tabs').innerHTML=!r.length?'<p>Noch kein Plan. Unter „Mehr“ kannst du deine Mittel eintragen.</p>':ZEIT.filter(([t])=>r.some(x=>x.t===t)).map(([t,n])=>`<div><h3>${n}</h3>${r.filter(x=>x.t===t).map(x=>`<label class="chk"><input type="checkbox" data-k="${esc(x.k)}" ${g.includes(x.k)?'checked':''}><span><strong>${esc(komma(x.n))} ×</strong> ${esc(x.name)}</span></label>`).join('')}</div>`).join('')}
 let kette=Promise.resolve();
-$('tabs').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const t=tag,an=ev.target.checked;kette=kette.then(()=>{const g=new Set(T[t]?.genommen||[]);an?g.add(k):g.delete(k);return schreibe([g.size?['set','tabletten/'+t,{genommen:[...g],geplant:reihe().length}]:['weg','tabletten/'+t]])}).catch(e=>{console.error(e);zeigTab();status(FEHLER)})};
+$('tabs').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const t=tag,an=ev.target.checked;kette=kette.then(()=>{const g=new Set(T[t]?.genommen||[]);an?g.add(k):g.delete(k);return speichere([g.size?['set','tabletten/'+t,{genommen:[...g],geplant:reihe().length}]:['weg','tabletten/'+t]])}).catch(e=>{console.error(e);zeigTab();status(FEHLER)})};
 const schieb=n=>{const d=D(tag);d.setDate(d.getDate()+n);tag=ymd(d);zeigTab()};$('tz').onclick=()=>schieb(-1);$('tv').onclick=()=>schieb(1);
 function zeigPlanEd(){$('planedit').innerHTML=planEd.map((m,i)=>`<div class="plan"><label>Mittel und Stärke<textarea id="pn${i}" data-i="${i}" data-f="name" rows="1" maxlength="80">${esc(m.name)}</textarea></label><div>${[['m','Früh'],['mi','Mittag'],['a','Abend'],['n','Nacht']].map(([k,n])=>`<label>${n}<input id="p${k}${i}" data-i="${i}" data-f="${k}" inputmode="decimal" value="${esc(komma(m[k]||0))}"></label>`).join('')}<button data-x="${i}" aria-label="${esc(m.name||'Zeile')} entfernen">×</button></div></div>`).join('')}
 $('planedit').oninput=ev=>{const d=ev.target.dataset;planEd[d.i][d.f]=ev.target.value;planNeu=true};
 $('planedit').onclick=ev=>{const x=ev.target.dataset.x;if(x==null)return;planEd.splice(x,1);planNeu=true;zeigPlanEd();wachse()};
 $('planplus').onclick=()=>{planEd.push({name:'',m:0,mi:0,a:0,n:0});planNeu=true;zeigPlanEd();wachse();$('pn'+(planEd.length-1)).focus()};
 $('plansave').onclick=async()=>{const n=[];for(const m of planEd){const x={name:eine(m.name)};if(!x.name)continue;for(const[k,t]of ZEIT){const v=dez(m[k]??0)??0;if(!(v>=0&&v<=20)){$('planmsg').textContent=x.name+', '+t+': bitte eine Anzahl von 0 bis 20 eingeben.';return}x[k]=v}if(n.some(y=>y.name===x.name)){$('planmsg').textContent=x.name+' steht doppelt im Plan.';return}n.push(x)}
- try{planNeu=false;await schreibe([['set','einstellungen/plan',{mittel:n}]]);$('planmsg').textContent='Plan gespeichert.'}catch(e){planNeu=true;console.error(e);$('planmsg').textContent=FEHLER}};
+ try{planNeu=false;await speichere([['set','einstellungen/plan',{mittel:n}]]);$('planmsg').textContent='Plan gespeichert.'}catch(e){planNeu=true;console.error(e);$('planmsg').textContent=FEHLER}};
 
 /* ---------- Zielwerte ---------- */
 const ZF=['sysVon','sysBis','diaBis'],ZZ=['zVon','zBis','zNach'];
@@ -86,7 +88,7 @@ $('einheit').onchange=async()=>{const vor={...ziele};try{const z={...ziele,einhe
 $('zf').onsubmit=async ev=>{ev.preventDefault();const z={einheit:ziele.einheit||'mg'};try{const N={sysVon:'Oben von',sysBis:'Oben bis',diaBis:'Unten bis',zVon:'Vor Essen von',zBis:'Vor Essen bis',zNach:'Danach bis'};ZF.forEach(i=>z[i]=ber(dez($(i).value),30,299,N[i]));ZZ.forEach(i=>z[i]=zuckerEin(i,N[i]));
   if((z.sysBis==null)!==(z.diaBis==null))throw'Bitte „Oben bis“ und „Unten bis“ zusammen eintragen.';if(z.sysBis!=null&&z.sysBis<=z.diaBis)throw'„Oben bis“ muss größer sein als „Unten bis“.';if(z.sysVon!=null&&z.sysBis!=null&&z.sysVon>=z.sysBis)throw'„Oben von“ muss kleiner sein als „Oben bis“.';if(z.zVon!=null&&z.zBis!=null&&z.zVon>=z.zBis)throw'„Vor Essen von“ muss kleiner sein als „Vor Essen bis“.'
  }catch(x){if(typeof x!=='string')console.error(x);$('zmsg').textContent=typeof x==='string'?x:'Bitte Eingaben prüfen.';return}
- try{zielNeu=false;await schreibe([['set','einstellungen/ziele',z]]);$('zmsg').textContent='Zielwerte gespeichert.'}catch(e){zielNeu=true;console.error(e);$('zmsg').textContent=FEHLER}};
+ try{zielNeu=false;await speichere([['set','einstellungen/ziele',z]]);$('zmsg').textContent='Zielwerte gespeichert.'}catch(e){zielNeu=true;console.error(e);$('zmsg').textContent=FEHLER}};
 
 /* ---------- Auswertung ---------- */
 ['tage','tage2'].forEach(i=>{$(i).innerHTML='<option value="7">7 Tage</option><option value="14">14 Tage</option><option value="30">30 Tage</option><option value="90">90 Tage</option><option value="99999">Alles</option>';$(i).onchange=()=>{$('tage').value=$('tage2').value=$(i).value;alles()}});
@@ -125,19 +127,20 @@ function alles(){const s=stat();document.querySelectorAll('.einheit').forEach(x=
  $('planliste').innerHTML=plan.length?`<table><thead><tr><th>Mittel</th><th>Früh</th><th>Mittag</th><th>Abend</th><th>Nacht</th></tr></thead><tbody>${plan.map(m=>`<tr><td>${esc(m.name)}</td>${ZEIT.map(([k])=>`<td>${m[k]?esc(komma(m[k])):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Kein Plan hinterlegt.</p>';
  const da=new Set(E.flatMap(e=>[stufe(e),stufeZ(e)]));$('leg').innerHTML=Object.entries(FARBE).filter(([k])=>k!=='grau'||da.has('grau')).map(([k,t])=>`<span>${punkt(k)}${t[0].toUpperCase()+t.slice(1)}</span>`).join('');
  $('zielinfo').textContent=ziele.sysBis!=null||ziele.zBis!=null?'Grüne Linien: deine eingetragenen Zielwerte. Bei mehreren Messungen zählt die auffälligste.':'Für Farben unter „Mehr“ die mit der Praxis vereinbarten Zielwerte eintragen.';
- const alt=app.sicherung?Math.floor((Date.now()-app.sicherung)/864e5):null;$('sichinfo').textContent=alt==null?'Noch keine Sicherung gespeichert.':'Letzte Sicherung: '+new Date(app.sicherung).toLocaleDateString('de-DE');
- status(E.length>=10&&(alt==null||alt>=30)?'Zeit für eine Datensicherung, siehe „Mehr“.':'');zeigTab();charts();wachse()}
+
+ zeigTab();charts();wachse();zeigSich()}
 $('mehrliste').onclick=()=>{wieviel+=50;alles()};
 let geloescht=null;
-$('liste').onclick=async ev=>{const d=ev.target.dataset;if(d.e)bearbeite(d.e);if(d.d){const e=E.find(x=>x.id===d.d);if(!e)return;try{await schreibe([['weg','messungen/'+e.id]]);if(editId===e.id)leer();geloescht=e;$('undo').hidden=false}catch(x){console.error(x);status(FEHLER)}}};
-$('zurueck').onclick=async()=>{if(!geloescht)return;const{id,...b}=geloescht;try{await schreibe([['set','messungen/'+id,b]]);geloescht=null;$('undo').hidden=true}catch(x){console.error(x);status(FEHLER)}};
+$('liste').onclick=async ev=>{const d=ev.target.dataset;if(d.e)bearbeite(d.e);if(d.d){const e=E.find(x=>x.id===d.d);if(!e)return;try{await speichere([['weg','messungen/'+e.id]]);if(editId===e.id)leer();geloescht=e;$('undo').hidden=false}catch(x){console.error(x);status(FEHLER)}}};
+$('zurueck').onclick=async()=>{if(!geloescht)return;const{id,...b}=geloescht;try{await speichere([['set','messungen/'+id,b]]);geloescht=null;$('undo').hidden=true}catch(x){console.error(x);status(FEHLER)}};
 
 /* ---------- Arztbericht ---------- */
 const zr=()=>{const a=im();return $('tage').selectedOptions[0].textContent+(a.length?' ('+mitJahr(a[0].datum)+' bis '+mitJahr(a.at(-1).datum)+')':'')};
 const zielText=()=>{const z=ziele,t=[];if(z.sysBis!=null)t.push('Blutdruck '+(z.sysVon!=null?'oben '+z.sysVon+' bis '+z.sysBis:'oben bis '+z.sysBis)+', unten bis '+z.diaBis);if(z.zBis!=null)t.push('Zucker vor dem Essen '+(z.zVon!=null?fz(z.zVon)+' bis ':'bis ')+fz(z.zBis));if(z.zNach!=null)t.push('sonst bis '+fz(z.zNach)+' '+einh());return t.join('; ')};
-$('name').oninput=()=>nameNeu=true;$('name').onchange=async()=>{try{nameNeu=false;await schreibe([['set','einstellungen/person',{name:eine($('name').value)}]])}catch(e){nameNeu=true;console.error(e);$('pdfmsg').textContent=FEHLER}};
-async function gib(name,typ,daten){const f=new File([daten],name,{type:typ});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
- const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
+$('name').oninput=()=>nameNeu=true;$('name').onchange=async()=>{try{nameNeu=false;await speichere([['set','einstellungen/person',{name:eine($('name').value)}]])}catch(e){nameNeu=true;console.error(e);$('pdfmsg').textContent=FEHLER}};
+async function gib(name,typ,daten){let f=new File([daten],name,{type:typ});const teilbar=x=>matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[x]});if(typ==='application/json'&&istIos&&!teilbar(f)){const t=new File([daten],name.replace(/json$/,'txt'),{type:'text/plain'});if(teilbar(t))f=t}
+ if(teilbar(f)){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
 $('kopie').onclick=async()=>{const s=stat(),t=['Messtagebuch',eine($('name').value),'Zeitraum: '+zr(),zielText()&&'Zielwerte: '+zielText(),'',...s.f.map(x=>x.join(': ')),s.txt,'','Messwerte',...s.a.map(e=>[mitJahr(e.datum)+' '+zone(e)+' '+uz(e),wert(e)&&wert(e)+stern(e),e.zucker!=null?'Zucker '+fz(e.zucker):'',zusatz(e)].filter(Boolean).join(' | ')),'','Tabletten (früh-mittag-abend-nacht)',...plan.map(m=>m.name+': '+ZEIT.map(([k])=>komma(m[k]||0)).join('-'))].filter(x=>x!=null&&x!==false).join('\n');try{await navigator.clipboard.writeText(t);$('pdfmsg').textContent='Text kopiert.'}catch{$('pdfmsg').textContent='Kopieren wurde vom Gerät abgelehnt.'}};
 function bauPdf(){const d=new jspdf.jsPDF(),s=stat(),dick=(g=10)=>{d.setFont('helvetica','bold');d.setFontSize(g)},duenn=(g=9)=>{d.setFont('helvetica','normal');d.setFontSize(g)};let y=20;
  const rein=t=>String(t).replace(/[–—]/g,'-').replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'"),seite=n=>{if(y+n>280){d.addPage();y=20;return true}},z=(t,g=10,f=duenn)=>{f(g);for(const l of d.splitTextToSize(rein(t),180)){if(seite(6))f(g);d.text(l,15,y);y+=g*.5}};
@@ -153,7 +156,37 @@ self.__pdf=bauPdf;
 $('pdf').onclick=async()=>{try{$('pdfmsg').textContent=await gib('Messtagebuch-'+ymd(new Date())+'.pdf','application/pdf',bauPdf())?'PDF erstellt.':'Nicht gespeichert.'}catch(e){console.error(e);$('pdfmsg').textContent='PDF geht hier gerade nicht. Bitte „Als Text kopieren“ nutzen.'}};
 
 /* ---------- Sicherung ---------- */
-$('export').onclick=async()=>{try{const docs=await alleDocs();delete docs['einstellungen/app'];if(await gib('Messtagebuch-Sicherung-'+ymd(new Date())+'.json','application/json',JSON.stringify({app:'messtagebuch',version:1,erstellt:new Date().toISOString(),docs}))){await schreibe([['set','einstellungen/app',{...app,sicherung:Date.now()}]]);$('sichmsg').textContent='Sicherung erstellt. Prüfe kurz, ob die Datei am gewünschten Ort liegt.'}else $('sichmsg').textContent='Nicht gespeichert.'}catch(e){console.error(e);$('sichmsg').textContent='Sicherung hat nicht geklappt.'}};
+const kannOrdner='showDirectoryPicker'in self,istIos=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),INTERN=['einstellungen/app','einstellungen/ordner'],leerApp=()=>!E.length&&!plan.length;
+const inhalt=()=>JSON.stringify({app:'messtagebuch',version:1,erstellt:new Date().toISOString(),docs:Object.fromEntries(Object.entries(roh).filter(([k])=>!INTERN.includes(k)))});
+const ordner=()=>roh['einstellungen/ordner']?.handle,wann=t=>new Date(t).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});
+let ordnerFehler='',fund=null;
+function zeigSich(){const h=ordner(),neu=(app.geaendert||0)>(app.sicherung||0),tage=app.sicherung?(Date.now()-app.sicherung)/864e5:null;
+ $('start').hidden=!leerApp();$('ordner2').hidden=!kannOrdner;$('ordnerbox').hidden=!kannOrdner;$('iphone').hidden=!istIos;
+ $('sichinfo').textContent=app.sicherung?'Letzte Sicherung: '+wann(app.sicherung)+(neu?'. Seitdem gab es Änderungen.':'.'):'Noch keine Sicherung gespeichert.';
+ $('ordnerinfo').textContent=!h?'Wähle einmal einen Ordner. Danach legt die App dort nach jeder Änderung eine Sicherung ab.':ordnerFehler||('Aktiv im Ordner „'+h.name+'“. Es bleiben die letzten 10 Tage mit Änderungen erhalten.');
+ $('ordner').textContent=!h?'Ordner wählen':ordnerFehler?'Erneut erlauben':'Anderen Ordner wählen';$('ordnerweg').hidden=!h;
+ const faellig=!h&&E.length>=3&&neu&&(tage==null||tage>=7);$('sichbar').hidden=!(faellig||(h&&ordnerFehler));$('sichtext').textContent=h&&ordnerFehler?ordnerFehler:tage==null?'Noch keine Sicherung. Lege jetzt eine an.':'Letzte Sicherung vor '+Math.floor(tage)+' Tagen.';$('sichgo').textContent=h&&ordnerFehler?'Erlauben':'Jetzt sichern'}
+$('export').onclick=async()=>{const t=Date.now();try{if(await gib('Messtagebuch-Sicherung-'+ymd(new Date())+'.json','application/json',inhalt())){await schreibe([['set','einstellungen/app',{...app,sicherung:t}]]);$('sichmsg').textContent='Sicherung erstellt. Prüfe kurz, ob die Datei am gewünschten Ort liegt.'}else $('sichmsg').textContent='Nicht gespeichert.'}catch(e){console.error(e);$('sichmsg').textContent='Sicherung hat nicht geklappt.'}};
+$('sichgo').onclick=()=>ordner()?erlaube():$('export').onclick();
+/* Eigene Dateinamen je Installation: Nach einem Datenverlust wird nie eine alte Sicherung überschrieben */
+const NAME=/^Messtagebuch-Sicherung-([a-z0-9]{6}-)?\d{4}-\d\d-\d\d\.json$/;
+let sKette=Promise.resolve();
+const ordnerSichern=()=>sKette=sKette.then(async()=>{const h=ordner();if(!h||leerApp())return;const t=Date.now();
+ try{if(await h.queryPermission({mode:'readwrite'})!=='granted'){let p='prompt';try{p=await h.requestPermission({mode:'readwrite'})}catch{}if(p!=='granted'){ordnerFehler='Die automatische Sicherung braucht wieder deine Erlaubnis für den Ordner.';return zeigSich()}}
+  const id=roh['einstellungen/ordner'].id,f=await h.getFileHandle('Messtagebuch-Sicherung-'+id+'-'+ymd(new Date())+'.json',{create:true}),w=await f.createWritable();await w.write(inhalt());await w.close();
+  ordnerFehler='';await schreibe([['set','einstellungen/app',{...app,sicherung:t}]]);
+  const alt=[];for await(const n of h.keys())if(NAME.test(n)&&n.includes('-'+id+'-'))alt.push(n);for(const n of alt.sort().slice(0,-10))await h.removeEntry(n)
+ }catch(e){console.error(e);ordnerFehler=e.name==='NotFoundError'?'Der Sicherungsordner wurde nicht gefunden. Bitte neu wählen.':'Die automatische Sicherung hat nicht geklappt. Bitte Ordner prüfen.';zeigSich()}});
+async function erlaube(){try{if(await ordner().requestPermission({mode:'readwrite'})==='granted')return ordnerSichern()}catch(e){console.error(e)}await waehleOrdner()}
+async function neueste(h){let b=null;for await(const[n,f]of h.entries()){if(f.kind!=='file'||!NAME.test(n))continue;try{const x=await f.getFile(),j=JSON.parse(await x.text());if(j.app==='messtagebuch'&&j.docs&&(!b||x.lastModified>b.zeit))b={j,zeit:x.lastModified,n:Object.keys(j.docs).filter(k=>k.startsWith('messungen/')&&!roh[k]).length}}catch{}}return b}
+async function waehleOrdner(){let h;try{h=await showDirectoryPicker({id:'messtagebuch',mode:'readwrite'})}catch(e){if(e.name!=='AbortError'){console.error(e);$('sichmsg').textContent='Dieser Ordner lässt sich nicht verwenden. Bitte einen anderen wählen.'}return}
+ try{const b=await neueste(h);ordnerFehler='';await schreibe([['set','einstellungen/ordner',{handle:h,id:Math.random().toString(36).slice(2,8).padEnd(6,'0')}]]);
+  if(b&&b.n){fund=b;$('fundtext').textContent='Im Ordner liegt eine Sicherung vom '+wann(b.zeit)+' mit '+b.n+(b.n===1?' Messung, die':' Messungen, die')+' hier fehlen. Einlesen?';$('fund').hidden=false;zeig('mehr');$('fund').scrollIntoView({block:'center'})}else{$('fund').hidden=true;await ordnerSichern();$('sichmsg').textContent=leerApp()?'Ordner gemerkt. Gesichert wird ab der ersten Messung.':'Ordner gemerkt und Sicherung abgelegt.'}
+ }catch(e){console.error(e);$('sichmsg').textContent='Der Ordner konnte nicht eingerichtet werden.'}}
+$('ordner').onclick=()=>ordner()&&ordnerFehler?erlaube():waehleOrdner();$('ordner2').onclick=waehleOrdner;
+$('ordnerweg').onclick=async()=>{try{ordnerFehler='';await schreibe([['weg','einstellungen/ordner']]);$('fund').hidden=true;$('sichmsg').textContent='Automatische Sicherung ausgeschaltet. Vorhandene Dateien bleiben im Ordner.'}catch(e){console.error(e);$('sichmsg').textContent=FEHLER}};
+$('fundja').onclick=async()=>{const m=await liesEin(fund.j);$('fund').hidden=true;$('sichmsg').textContent=m};$('fundnein').onclick=()=>{$('fund').hidden=true;ordnerSichern();$('sichmsg').textContent='Nicht eingelesen. Die alte Datei bleibt im Ordner.'};
+const dauer=async()=>{try{const p=await navigator.storage?.persisted?.();$('dauer').textContent=p===true?'Der Browser hat zugesagt, die Daten nicht von selbst zu löschen.':p===false?'Der Browser hat nicht zugesagt, die Daten dauerhaft zu behalten. Sichere deshalb regelmäßig.':''}catch{}};dauer();
 const zahlOk=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?v:null,txt=(v,n)=>typeof v==='string'?v.slice(0,n):'',tagOk=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(D(d));
 /* Nur bekannte Felder mit gültigen Werten übernehmen */
 function pruefe(k,v){if(!v||typeof v!=='object')return null;let m;
@@ -162,9 +195,10 @@ function pruefe(k,v){if(!v||typeof v!=='object')return null;let m;
  if(k==='einstellungen/plan')return Array.isArray(v.mittel)?{mittel:v.mittel.slice(0,60).filter(x=>x&&txt(x.name,80)).map(x=>({name:txt(x.name,80),...Object.fromEntries(ZEIT.map(([z])=>[z,zahlOk(x[z],0,20)||0]))}))}:null;
  if(k==='einstellungen/ziele')return{einheit:v.einheit==='mmol'?'mmol':'mg',...Object.fromEntries(ZF.map(i=>[i,zahlOk(v[i],30,299)])),...Object.fromEntries(ZZ.map(i=>[i,zahlOk(v[i],15,910)]))};
  if(k==='einstellungen/person')return{name:txt(v.name,80)};return null}
-$('import').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;try{if(f.size>2e7)throw 0;const j=JSON.parse(await f.text());if(j.app!=='messtagebuch'||!j.docs)throw 0;const ops=[];let n=0,x=0;for(const[k,v]of Object.entries(j.docs)){const p=pruefe(k,v);if(p){ops.push(['set',k,p]);if(k.startsWith('messungen/'))n++}else x++}if(!ops.length)throw 0;planNeu=zielNeu=nameNeu=false;await schreibe(ops);$('sichmsg').textContent=n+(n===1?' Messung':' Messungen')+' eingelesen. Schon vorhandene andere Einträge bleiben erhalten.'+(x?' Ungültig und übersprungen: '+x+'.':'')}catch(e){if(e)console.error(e);$('sichmsg').textContent='Das ist keine lesbare Sicherung aus dieser App. Es wurde nichts geändert.'}};
+async function liesEin(j){try{if(j?.app!=='messtagebuch'||!j.docs)throw 0;const ops=[];let n=0,x=0;for(const[k,v]of Object.entries(j.docs)){if(INTERN.includes(k))continue;const p=pruefe(k,v);if(p){ops.push(['set',k,p]);if(k.startsWith('messungen/'))n++}else x++}if(!ops.length)throw 0;planNeu=zielNeu=nameNeu=false;await speichere(ops);return n+(n===1?' Messung':' Messungen')+' eingelesen. Schon vorhandene andere Einträge bleiben erhalten.'+(x?' Ungültig und übersprungen: '+x+'.':'')}catch(e){if(e)console.error(e);return'Das ist keine lesbare Sicherung aus dieser App. Es wurde nichts geändert.'}}
+$('import').onchange=$('import2').onchange=async ev=>{const el=ev.target,f=el.files[0];if(!f)return;let j=null;try{if(f.size<2e7)j=JSON.parse(await f.text())}catch{}el.value='';const m=await liesEin(j);$('sichmsg').textContent=$('startmsg').textContent=m;if(!leerApp()&&el.id==='import2'){$('hinweis').textContent=m}};
 $('weg').oninput=()=>$('weggo').disabled=$('weg').value.trim()!=='LÖSCHEN';
-$('weggo').onclick=async()=>{try{planNeu=zielNeu=nameNeu=false;await schreibe([['leer']]);geloescht=null;$('undo').hidden=true;$('weg').value='';$('weggo').disabled=true;leer();$('sichmsg').textContent='Alle Daten wurden von diesem Gerät gelöscht.'}catch(e){console.error(e);$('sichmsg').textContent='Löschen hat nicht geklappt.'}};
+$('weggo').onclick=async()=>{try{planNeu=zielNeu=nameNeu=false;await schreibe([['leer']]);geloescht=null;$('undo').hidden=true;$('weg').value='';$('weggo').disabled=true;$('fund').hidden=true;leer();$('sichmsg').textContent='Alle Daten wurden von diesem Gerät gelöscht.'}catch(e){console.error(e);$('sichmsg').textContent='Löschen hat nicht geklappt.'}};
 
 /* ---------- Ansicht, Installation, Offline ---------- */
 function zeig(t){tab=t;['ein','verlauf','arzt','mehr'].forEach(i=>$(i).hidden=i!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));charts();wachse()}
@@ -173,7 +207,7 @@ function status(t){$('state').textContent=t;$('state').hidden=!t}
 let heute0=ymd(new Date());const datum=()=>{const h=ymd(new Date());if(tag===heute0)tag=h;heute0=h;$('heute').textContent=lang(h)};datum();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){datum();kAuto();if(idb)zeigTab()}});
 const ro=new ResizeObserver(charts);ro.observe($('c1'));
-const alsApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const alsApp=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=istIos;
 let weg=false;try{weg=sessionStorage.getItem('installweg')==='1'}catch{}
 if(!alsApp&&!weg&&ios){$('installtext').textContent='Bitte zuerst installieren: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Erst in der installierten App Werte eintragen, sonst fehlen sie dort.';$('install').hidden=false}
 let frage=null;addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();frage=ev;if(weg)return;$('installtext').textContent='Als App auf dem Gerät ablegen?';$('installgo').hidden=false;$('install').hidden=false});
