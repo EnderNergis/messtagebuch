@@ -1,5 +1,5 @@
 /* Bei jeder Änderung an der App die Nummer erhöhen, damit Geräte die neue Version laden. */
-const CACHE='messtagebuch-v11';
+const CACHE='messtagebuch-v12';
 const DATEIEN=['./','index.html','style.css','app.js','jspdf.umd.min.js','manifest.webmanifest','rechtliches.html','icon-180.png','icon-192.png','icon-512.png','figtree-400.woff2','figtree-600.woff2','figtree-800.woff2'];
 /* Neue Version sofort übernehmen, die Seite lädt sich danach selbst neu */
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(DATEIEN.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));

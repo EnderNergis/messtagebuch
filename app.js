@@ -245,10 +245,10 @@ document.querySelector('nav').onclick=ev=>{const t=ev.target.dataset.t;if(t){zei
 {const l=document.querySelector('.lauf'),s=l.firstElementChild;for(let i=1;i<28;i++){const k=s.cloneNode(true);k.className='kopie';k.setAttribute('aria-hidden','true');l.append(k)}}
 $('tickerzu').onclick=()=>{zeig('mehr');$('backup').scrollIntoView()};$('tickerhalt').onclick=()=>{const h=$('ticker').classList.toggle('halt');$('tickerhalt').setAttribute('aria-pressed',h);$('tickerhalt').setAttribute('aria-label',h?'Laufband starten':'Laufband anhalten');$('tickerhalt').textContent=h?'▶':'❚❚'};
 /* Offizielle Nachrichten: GitHub holt sie regelmäßig, die App liest nur die eigene news.json */
-async function nachrichten(){try{const r=await fetch('news.json',{cache:'no-store'});if(!r.ok)return;const l=(await r.json()).meldungen.filter(m=>typeof m.titel==='string'&&/^https:\/\/([\w-]+\.)*(bundesgesundheitsministerium|rki)\.de\//.test(m.link)&&tagOk(m.datum)).slice(0,8);if(!l.length)return;
+function zeigNews(alle){try{const l=alle.filter(m=>typeof m.titel==='string'&&/^https:\/\/([\w-]+\.)*(bundesgesundheitsministerium|rki)\.de\//.test(m.link)&&tagOk(m.datum)).slice(0,8);if(!l.length)return;
  const z=document.createElement('div');z.className='zug';for(const kopie of[false,true]){const s=document.createElement('span');if(kopie){s.className='kopie';s.setAttribute('aria-hidden','true')}for(const m of l){const a=document.createElement('a'),b=document.createElement('b');b.textContent=String(m.quelle).slice(0,40)+', '+kurz(m.datum);a.append(b,' '+m.titel.slice(0,180));a.href=m.link;a.target='_blank';a.rel='noopener noreferrer';if(kopie)a.tabIndex=-1;s.append(a)}z.append(s)}
- $('newslauf').replaceChildren(z);$('news').hidden=false;z.style.animationDuration=Math.max(30,z.scrollWidth/2/45)+'s'}catch(e){console.warn('Nachrichten nicht geladen',e)}}
-nachrichten();
+ $('newslauf').replaceChildren(z);$('news').hidden=false;z.style.animationDuration=Math.max(30,z.scrollWidth/2/45)+'s'}catch(e){console.warn('Nachrichten nicht lesbar',e)}}
+fetch('news.json',{cache:'no-store'}).then(async r=>r.ok&&zeigNews((await r.json()).meldungen)).catch(e=>console.warn('Nachrichten nicht geladen',e));
 $('newshalt').onclick=()=>{const h=$('news').classList.toggle('halt');$('newshalt').setAttribute('aria-pressed',h);$('newshalt').setAttribute('aria-label',h?'Nachrichten starten':'Nachrichten anhalten');$('newshalt').textContent=h?'▶':'❚❚'};
 function status(t){$('state').textContent=t;$('state').hidden=!t}
 let heute0=ymd(new Date());const datum=()=>{const h=ymd(new Date());if(tag===heute0)tag=h;heute0=h;$('heute').textContent=lang(h)};datum();
