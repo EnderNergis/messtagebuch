@@ -22,7 +22,7 @@
 <label>Zucker gemessen<select id="kontext"><option value="nüchtern">nüchtern, vor dem Frühstück</option><option value="vor dem Essen">vor dem Essen</option><option value="nach dem Essen">nach dem Essen</option><option value="sonst">zu einer anderen Zeit</option></select></label>
 <label class="chk"><input type="checkbox" id="ruhe">Vorher mindestens 5 Minuten ruhig gesessen</label>
 <details id="detail"><summary>Notiz, Datum oder Uhrzeit</summary>
-<label>Notiz<input id="notiz" maxlength="200" placeholder="z. B. Beschwerden, Sport, spät gegessen"></label>
+<label>Notiz<textarea id="notiz" rows="2" maxlength="200" placeholder="z. B. Beschwerden, Sport, spät gegessen"></textarea></label>
 <div class="zwei eng"><label>Datum<input type="date" id="datum"></label><label>Uhrzeit<input type="time" id="zeit"></label></div>
 <p class="soft">Nur nötig, wenn es genau sein soll oder die Messung von einem anderen Tag ist.</p></details>
 <p id="fehler" role="alert"></p>
@@ -41,10 +41,10 @@
 
 <main id="arzt" hidden>
 <section class="band"><div class="in"><h2>Übersicht für die Praxis</h2>
-<div class="zwei eng"><label>Name (freiwillig)<input id="name" maxlength="80" autocomplete="off"></label><label>Zeitraum<select id="tage2"></select></label></div>
+<div class="stapel"><label>Name (freiwillig)<textarea id="name" rows="1" maxlength="80" autocomplete="off"></textarea></label><label>Zeitraum<select id="tage2"></select></label></div>
 <div class="row"><button class="go" id="pdf">Als PDF speichern</button><button id="kopie">Als Text kopieren</button></div><p id="pdfmsg" role="status" class="soft"></p>
 <div class="fig" id="mittel2"></div><p class="soft" id="basis2"></p></div></section>
-<section class="band zone"><div class="in"><h2>Messwerte</h2><table><thead><tr class="mn"><th></th><th colspan="2">Blutdruck/Puls</th><th colspan="2">Zucker <span class="einheit">mg/dl</span></th></tr><tr><th>Tag</th><th>morgens</th><th>abends</th><th>morgens</th><th>abends</th></tr></thead><tbody id="tab"></tbody></table><p class="soft">* ohne Haken bei „ruhig gesessen“. Zucker morgens ist nüchtern gemessen, wenn nichts anderes dabeisteht.</p></div></section>
+<section class="band zone"><div class="in"><h2>Messwerte</h2><table class="mess"><thead><tr class="mn"><th></th><th colspan="2">Blutdruck/Puls</th><th colspan="2">Zucker <span class="einheit">mg/dl</span></th></tr><tr><th>Tag</th><th>morgens</th><th>abends</th><th>morgens</th><th>abends</th></tr></thead><tbody id="tab"></tbody></table><p class="soft">* ohne Haken bei „ruhig gesessen“. Zucker morgens ist nüchtern gemessen, wenn nichts anderes dabeisteht.</p></div></section>
 <section class="band"><div class="in"><h2>Aktuelle Tabletten</h2><div id="planliste"></div></div></section>
 </main>
 

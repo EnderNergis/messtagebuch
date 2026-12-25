@@ -3,6 +3,9 @@
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const p2=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),hm=d=>p2(d.getHours())+':'+p2(d.getMinutes());
 const D=s=>new Date(s+'T12:00'),kurz=s=>s.slice(8)+'.'+s.slice(5,7)+'.',mitJahr=s=>kurz(s)+s.slice(0,4),lang=s=>D(s).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+/* Mehrzeilige Felder wachsen mit, gespeichert wird eine Zeile */
+const eine=t=>String(t).replace(/\s+/g,' ').trim(),wachse=()=>document.querySelectorAll('textarea').forEach(t=>{if(!t.offsetParent)return;t.style.height='auto';t.style.height=t.scrollHeight+2+'px'});
+addEventListener('input',wachse);addEventListener('resize',wachse);addEventListener('toggle',wachse,true);
 const komma=n=>String(n).replace('.',','),dez=s=>{const t=String(s).trim().replace(',','.');return t===''?null:/^\d+(\.\d+)?$/.test(t)?+t:NaN};
 
 /* ---------- Speicher: nur auf diesem Gerät (IndexedDB) ---------- */
@@ -44,7 +47,7 @@ const leer=()=>{F.forEach(i=>$(i).value='');kFest=tzFest=false;kAuto();$('ruhe')
 const ber=(v,a,b,n)=>{if(v==null)return null;if(!Number.isInteger(v)||v<a||v>b)throw n+': bitte eine Zahl von '+a+' bis '+b+' eingeben.';return v};
 function zuckerEin(id,n){const v=dez($(id).value);if(v==null)return null;const[a,b]=mm()?[1,50]:[20,900];if(!(v>=a&&v<=b))throw n+': bitte einen Wert von '+a+' bis '+b+' '+einh()+' eingeben. Die Einheit lässt sich unter „Mehr“ ändern.';return mm()?v*MMOL:Math.round(v)}
 $('f').onsubmit=async ev=>{ev.preventDefault();$('fehler').textContent=$('hinweis').textContent='';let e={};
- try{const[a,b,c]=bpT();e.sys=ber(a?+a:null,50,299,'Oberer Wert');e.dia=ber(b?+b:null,30,199,'Unterer Wert');e.puls=ber(c?+c:null,25,250,'Puls');e.zucker=zuckerEin('zucker','Blutzucker');e.notiz=$('notiz').value.trim();
+ try{const[a,b,c]=bpT();e.sys=ber(a?+a:null,50,299,'Oberer Wert');e.dia=ber(b?+b:null,30,199,'Unterer Wert');e.puls=ber(c?+c:null,25,250,'Puls');e.zucker=zuckerEin('zucker','Blutzucker');e.notiz=eine($('notiz').value);
   if((e.sys==null)!==(e.dia==null))throw'Bitte beide Blutdruckwerte eintragen.';if(e.sys!=null&&e.sys<=e.dia)throw'Der obere Wert muss größer sein als der untere.';if(e.sys==null&&e.zucker==null&&!e.notiz)throw'Bitte mindestens einen Wert eintragen.';
   const n=new Date(),jetzt=hm(n),heute=ymd(n),aendern=!$('abbrechen').hidden;kAuto();e.datum=$('datum').value||heute;e.zeit=$('zeit').value;
   if(e.datum>heute||(e.datum===heute&&e.zeit>jetzt))throw'Der Zeitpunkt liegt in der Zukunft.';
@@ -67,11 +70,11 @@ function zeigTab(){const h=ymd(new Date());$('tagname').textContent=tag===h?'Heu
 let kette=Promise.resolve();
 $('tabs').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const t=tag,an=ev.target.checked;kette=kette.then(()=>{const g=new Set(T[t]?.genommen||[]);an?g.add(k):g.delete(k);return schreibe([g.size?['set','tabletten/'+t,{genommen:[...g],geplant:reihe().length}]:['weg','tabletten/'+t]])}).catch(e=>{console.error(e);zeigTab();status(FEHLER)})};
 const schieb=n=>{const d=D(tag);d.setDate(d.getDate()+n);tag=ymd(d);zeigTab()};$('tz').onclick=()=>schieb(-1);$('tv').onclick=()=>schieb(1);
-function zeigPlanEd(){$('planedit').innerHTML=planEd.map((m,i)=>`<div class="plan"><label>Mittel und Stärke<input id="pn${i}" data-i="${i}" data-f="name" maxlength="80" value="${esc(m.name)}"></label><div>${[['m','Früh'],['mi','Mittag'],['a','Abend'],['n','Nacht']].map(([k,n])=>`<label>${n}<input id="p${k}${i}" data-i="${i}" data-f="${k}" inputmode="decimal" value="${esc(komma(m[k]||0))}"></label>`).join('')}<button data-x="${i}" aria-label="${esc(m.name||'Zeile')} entfernen">×</button></div></div>`).join('')}
+function zeigPlanEd(){$('planedit').innerHTML=planEd.map((m,i)=>`<div class="plan"><label>Mittel und Stärke<textarea id="pn${i}" data-i="${i}" data-f="name" rows="1" maxlength="80">${esc(m.name)}</textarea></label><div>${[['m','Früh'],['mi','Mittag'],['a','Abend'],['n','Nacht']].map(([k,n])=>`<label>${n}<input id="p${k}${i}" data-i="${i}" data-f="${k}" inputmode="decimal" value="${esc(komma(m[k]||0))}"></label>`).join('')}<button data-x="${i}" aria-label="${esc(m.name||'Zeile')} entfernen">×</button></div></div>`).join('')}
 $('planedit').oninput=ev=>{const d=ev.target.dataset;planEd[d.i][d.f]=ev.target.value;planNeu=true};
-$('planedit').onclick=ev=>{const x=ev.target.dataset.x;if(x==null)return;planEd.splice(x,1);planNeu=true;zeigPlanEd()};
-$('planplus').onclick=()=>{planEd.push({name:'',m:0,mi:0,a:0,n:0});planNeu=true;zeigPlanEd();$('pn'+(planEd.length-1)).focus()};
-$('plansave').onclick=async()=>{const n=[];for(const m of planEd){const x={name:String(m.name).trim()};if(!x.name)continue;for(const[k,t]of ZEIT){const v=dez(m[k]??0)??0;if(!(v>=0&&v<=20)){$('planmsg').textContent=x.name+', '+t+': bitte eine Anzahl von 0 bis 20 eingeben.';return}x[k]=v}if(n.some(y=>y.name===x.name)){$('planmsg').textContent=x.name+' steht doppelt im Plan.';return}n.push(x)}
+$('planedit').onclick=ev=>{const x=ev.target.dataset.x;if(x==null)return;planEd.splice(x,1);planNeu=true;zeigPlanEd();wachse()};
+$('planplus').onclick=()=>{planEd.push({name:'',m:0,mi:0,a:0,n:0});planNeu=true;zeigPlanEd();wachse();$('pn'+(planEd.length-1)).focus()};
+$('plansave').onclick=async()=>{const n=[];for(const m of planEd){const x={name:eine(m.name)};if(!x.name)continue;for(const[k,t]of ZEIT){const v=dez(m[k]??0)??0;if(!(v>=0&&v<=20)){$('planmsg').textContent=x.name+', '+t+': bitte eine Anzahl von 0 bis 20 eingeben.';return}x[k]=v}if(n.some(y=>y.name===x.name)){$('planmsg').textContent=x.name+' steht doppelt im Plan.';return}n.push(x)}
  try{planNeu=false;await schreibe([['set','einstellungen/plan',{mittel:n}]]);$('planmsg').textContent='Plan gespeichert.'}catch(e){planNeu=true;console.error(e);$('planmsg').textContent=FEHLER}};
 
 /* ---------- Zielwerte ---------- */
@@ -102,7 +105,7 @@ function kurve(svg,a,K,f,linien,min,max,fmt){const w=svg.clientWidth,h=280;if(!w
  const tg=[...new Set([...Object.keys(L.morgens),...Object.keys(L.abends)])].sort();if(!tg.length){svg.innerHTML=`<text x="${w/2}" y="130" text-anchor="middle">Noch keine Werte in diesem Zeitraum</text>`;return}
  const v=['morgens','abends'].flatMap(k=>Object.values(L[k]).map(e=>e[K])),pad=(Math.max(max,...v)-Math.min(min,...v))*.2,lo=Math.min(min,...v)-pad,hi=Math.max(max,...v)+pad,t0=+D(tg[0]),t1=+D(tg.at(-1));
  const x=d=>t1===t0?w/2:106+(w-126)*(D(d)-t0)/(t1-t0),y=q=>8+(h-40)*(hi-q)/(hi-lo),zahl=(t1-t0)/864e5*26<=w-126;
- let o=[...new Set(linien.filter(l=>l!=null&&l>lo&&l<hi))].map(l=>`<line x1="34" x2="${w}" y1="${y(l)}" y2="${y(l)}" stroke="var(--gruen)" stroke-dasharray="4 4" stroke-width="1.5"/><text x="0" y="${y(l)+4}">${fmt(l)}</text>`).join('');
+ let zuletzt=-99;let o=[...new Set(linien.filter(l=>l!=null&&l>lo&&l<hi))].sort((p,q)=>p-q).map(l=>{const nah=Math.abs(y(l)-zuletzt)<15;if(!nah)zuletzt=y(l);return `<line x1="34" x2="${w}" y1="${y(l)}" y2="${y(l)}" stroke="var(--gruen)" stroke-dasharray="4 4" stroke-width="1.5"/>${nah?'':`<text x="0" y="${y(l)+4}">${fmt(l)}</text>`}`}).join('');
  for(const k in L)o+=`<polyline fill="none" stroke="var(--${k==='abends'?'ink':'violett'})" stroke-width="2.5" ${k==='morgens'?'stroke-dasharray="7 5"':''} points="${tg.filter(d=>L[k][d]).map(d=>x(d)+','+y(L[k][d][K])).join(' ')}"/>`;
  for(const k in L)for(const d of tg){const e=L[k][d];if(!e)continue;const q=L[k==='abends'?'morgens':'abends'][d],oben=!q||e[K]>q[K]||(e[K]===q[K]&&k==='abends');o+=`<circle cx="${x(d)}" cy="${y(e[K])}" r="${zahl?7:5}" fill="var(--${f(e)})" stroke="var(--zone)" stroke-width="2"/>`+(zahl?`<text class="v" x="${x(d)}" y="${y(e[K])+(oben?-12:22)}" text-anchor="middle">${fmt(e[K])}</text>`:'')}
  const nm=Object.keys(L).map(k=>{const d=tg.find(d=>L[k][d]);return d&&{k,x:x(d)-13,y:y(L[k][d][K])+4}}).filter(Boolean).sort((p,q)=>p.y-q.y);if(nm.length===2&&Math.abs(nm[0].x-nm[1].x)<70){const g=18-(nm[1].y-nm[0].y);if(g>0){nm[0].y-=g/2;nm[1].y+=g/2}}
@@ -118,12 +121,12 @@ function alles(){const s=stat();document.querySelectorAll('.einheit').forEach(x=
  $('mittel').innerHTML=$('mittel2').innerHTML=s.f.map(([n,v])=>`<div><b>${v}</b>${n}</div>`).join('');$('basis').textContent=$('basis2').textContent=s.txt;
  const ab=[...E].reverse();$('mehrliste').hidden=ab.length<=wieviel;
  $('liste').innerHTML=ab.length?ab.slice(0,wieviel).map(e=>`<div class="e"><div><span class="soft">${esc(mitJahr(e.datum))}, ${esc(zone(e))}, ${esc(uz(e))}</span><br><strong>${punkt(stufe(e))}${esc(wert(e))}${wert(e)&&e.zucker!=null?' · ':''}${e.zucker!=null?punkt(stufeZ(e))+fz(e.zucker)+' '+einh():''}</strong><br><span class="soft">${esc(zusatz(e))}</span></div><div class="row"><button data-e="${esc(e.id)}">Ändern</button><button data-d="${esc(e.id)}">Löschen</button></div></div>`).join(''):'<p>Noch keine Messung. Unter „Eintragen“ geht es los.</p>';
- $('tab').innerHTML=tage(s.a).reverse().map(t=>`<tr${t.n.length?' class="mn"':''}><td>${kurz(esc(t.d))}</td><td>${zelle(t.bm)}</td><td>${zelle(t.ba)}</td><td>${zelle(t.zm)}</td><td>${zelle(t.za)}</td></tr>${t.n.length?`<tr><td colspan="5" class="soft">${t.n.map(esc).join('<br>')}</td></tr>`:''}`).join('')||'<tr><td colspan="5">Keine Werte im Zeitraum.</td></tr>';
+ $('tab').innerHTML=tage(s.a).reverse().map(t=>`<tr${t.n.length?' class="mn"':''}><td>${kurz(esc(t.d))}</td>${[['Blutdruck morgens',t.bm],['Blutdruck abends',t.ba],['Zucker morgens',t.zm],['Zucker abends',t.za]].map(([l,x])=>`<td><span class="lb">${l}</span>${zelle(x)}</td>`).join('')}</tr>${t.n.length?`<tr><td colspan="5" class="soft">${t.n.map(esc).join('<br>')}</td></tr>`:''}`).join('')||'<tr><td colspan="5">Keine Werte im Zeitraum.</td></tr>';
  $('planliste').innerHTML=plan.length?`<table><thead><tr><th>Mittel</th><th>Früh</th><th>Mittag</th><th>Abend</th><th>Nacht</th></tr></thead><tbody>${plan.map(m=>`<tr><td>${esc(m.name)}</td>${ZEIT.map(([k])=>`<td>${m[k]?esc(komma(m[k])):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Kein Plan hinterlegt.</p>';
  const da=new Set(E.flatMap(e=>[stufe(e),stufeZ(e)]));$('leg').innerHTML=Object.entries(FARBE).filter(([k])=>k!=='grau'||da.has('grau')).map(([k,t])=>`<span>${punkt(k)}${t[0].toUpperCase()+t.slice(1)}</span>`).join('');
  $('zielinfo').textContent=ziele.sysBis!=null||ziele.zBis!=null?'Grüne Linien: deine eingetragenen Zielwerte. Bei mehreren Messungen zählt die auffälligste.':'Für Farben unter „Mehr“ die mit der Praxis vereinbarten Zielwerte eintragen.';
  const alt=app.sicherung?Math.floor((Date.now()-app.sicherung)/864e5):null;$('sichinfo').textContent=alt==null?'Noch keine Sicherung gespeichert.':'Letzte Sicherung: '+new Date(app.sicherung).toLocaleDateString('de-DE');
- status(E.length>=10&&(alt==null||alt>=30)?'Zeit für eine Datensicherung, siehe „Mehr“.':'');zeigTab();charts()}
+ status(E.length>=10&&(alt==null||alt>=30)?'Zeit für eine Datensicherung, siehe „Mehr“.':'');zeigTab();charts();wachse()}
 $('mehrliste').onclick=()=>{wieviel+=50;alles()};
 let geloescht=null;
 $('liste').onclick=async ev=>{const d=ev.target.dataset;if(d.e)bearbeite(d.e);if(d.d){const e=E.find(x=>x.id===d.d);if(!e)return;try{await schreibe([['weg','messungen/'+e.id]]);if(editId===e.id)leer();geloescht=e;$('undo').hidden=false}catch(x){console.error(x);status(FEHLER)}}};
@@ -132,13 +135,13 @@ $('zurueck').onclick=async()=>{if(!geloescht)return;const{id,...b}=geloescht;try
 /* ---------- Arztbericht ---------- */
 const zr=()=>{const a=im();return $('tage').selectedOptions[0].textContent+(a.length?' ('+mitJahr(a[0].datum)+' bis '+mitJahr(a.at(-1).datum)+')':'')};
 const zielText=()=>{const z=ziele,t=[];if(z.sysBis!=null)t.push('Blutdruck '+(z.sysVon!=null?'oben '+z.sysVon+' bis '+z.sysBis:'oben bis '+z.sysBis)+', unten bis '+z.diaBis);if(z.zBis!=null)t.push('Zucker vor dem Essen '+(z.zVon!=null?fz(z.zVon)+' bis ':'bis ')+fz(z.zBis));if(z.zNach!=null)t.push('sonst bis '+fz(z.zNach)+' '+einh());return t.join('; ')};
-$('name').oninput=()=>nameNeu=true;$('name').onchange=async()=>{try{nameNeu=false;await schreibe([['set','einstellungen/person',{name:$('name').value.trim()}]])}catch(e){nameNeu=true;console.error(e);$('pdfmsg').textContent=FEHLER}};
+$('name').oninput=()=>nameNeu=true;$('name').onchange=async()=>{try{nameNeu=false;await schreibe([['set','einstellungen/person',{name:eine($('name').value)}]])}catch(e){nameNeu=true;console.error(e);$('pdfmsg').textContent=FEHLER}};
 async function gib(name,typ,daten){const f=new File([daten],name,{type:typ});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
-$('kopie').onclick=async()=>{const s=stat(),t=['Messtagebuch',$('name').value.trim(),'Zeitraum: '+zr(),zielText()&&'Zielwerte: '+zielText(),'',...s.f.map(x=>x.join(': ')),s.txt,'','Messwerte',...s.a.map(e=>[mitJahr(e.datum)+' '+zone(e)+' '+uz(e),wert(e)&&wert(e)+stern(e),e.zucker!=null?'Zucker '+fz(e.zucker):'',zusatz(e)].filter(Boolean).join(' | ')),'','Tabletten (früh-mittag-abend-nacht)',...plan.map(m=>m.name+': '+ZEIT.map(([k])=>komma(m[k]||0)).join('-'))].filter(x=>x!=null&&x!==false).join('\n');try{await navigator.clipboard.writeText(t);$('pdfmsg').textContent='Text kopiert.'}catch{$('pdfmsg').textContent='Kopieren wurde vom Gerät abgelehnt.'}};
+$('kopie').onclick=async()=>{const s=stat(),t=['Messtagebuch',eine($('name').value),'Zeitraum: '+zr(),zielText()&&'Zielwerte: '+zielText(),'',...s.f.map(x=>x.join(': ')),s.txt,'','Messwerte',...s.a.map(e=>[mitJahr(e.datum)+' '+zone(e)+' '+uz(e),wert(e)&&wert(e)+stern(e),e.zucker!=null?'Zucker '+fz(e.zucker):'',zusatz(e)].filter(Boolean).join(' | ')),'','Tabletten (früh-mittag-abend-nacht)',...plan.map(m=>m.name+': '+ZEIT.map(([k])=>komma(m[k]||0)).join('-'))].filter(x=>x!=null&&x!==false).join('\n');try{await navigator.clipboard.writeText(t);$('pdfmsg').textContent='Text kopiert.'}catch{$('pdfmsg').textContent='Kopieren wurde vom Gerät abgelehnt.'}};
 function bauPdf(){const d=new jspdf.jsPDF(),s=stat(),dick=(g=10)=>{d.setFont('helvetica','bold');d.setFontSize(g)},duenn=(g=9)=>{d.setFont('helvetica','normal');d.setFontSize(g)};let y=20;
  const rein=t=>String(t).replace(/[–—]/g,'-').replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'"),seite=n=>{if(y+n>280){d.addPage();y=20;return true}},z=(t,g=10,f=duenn)=>{f(g);for(const l of d.splitTextToSize(rein(t),180)){if(seite(6))f(g);d.text(l,15,y);y+=g*.5}};
- z('Messtagebuch Blutdruck und Blutzucker',18,dick);y+=1;if($('name').value.trim())z('Name: '+$('name').value.trim(),11);z('Zeitraum: '+zr()+', erstellt am '+new Date().toLocaleDateString('de-DE'),11);if(zielText())z('Eingetragene Zielwerte: '+zielText(),10);y+=4;
+ z('Messtagebuch Blutdruck und Blutzucker',18,dick);y+=1;if(eine($('name').value))z('Name: '+eine($('name').value),11);z('Zeitraum: '+zr()+', erstellt am '+new Date().toLocaleDateString('de-DE'),11);if(zielText())z('Eingetragene Zielwerte: '+zielText(),10);y+=4;
  s.f.forEach(([n,v],i)=>{dick(17);d.text(rein(v),15+i*46,y+4);duenn();d.text(n,15+i*46,y+9)});y+=17;z(s.txt,9);y+=4;
  const X=[15,34,82,130,163],kopf=()=>{dick();d.text('Blutdruck/Puls',X[1],y);d.text('Zucker '+einh(),X[3],y);y+=5;['Tag','morgens','abends','morgens','abends'].forEach((t,i)=>d.text(t,X[i],y));y+=2;d.setDrawColor(0);d.line(15,y,195,y);y+=5};kopf();
  const RGB={gelb:[150,95,0],gruen:[25,110,45],blau:[30,85,170]};
@@ -164,7 +167,7 @@ $('weg').oninput=()=>$('weggo').disabled=$('weg').value.trim()!=='LÖSCHEN';
 $('weggo').onclick=async()=>{try{planNeu=zielNeu=nameNeu=false;await schreibe([['leer']]);geloescht=null;$('undo').hidden=true;$('weg').value='';$('weggo').disabled=true;leer();$('sichmsg').textContent='Alle Daten wurden von diesem Gerät gelöscht.'}catch(e){console.error(e);$('sichmsg').textContent='Löschen hat nicht geklappt.'}};
 
 /* ---------- Ansicht, Installation, Offline ---------- */
-function zeig(t){tab=t;['ein','verlauf','arzt','mehr'].forEach(i=>$(i).hidden=i!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));charts()}
+function zeig(t){tab=t;['ein','verlauf','arzt','mehr'].forEach(i=>$(i).hidden=i!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));charts();wachse()}
 document.querySelector('nav').onclick=ev=>{const t=ev.target.dataset.t;if(t){zeig(t);scrollTo(0,0)}};
 function status(t){$('state').textContent=t;$('state').hidden=!t}
 let heute0=ymd(new Date());const datum=()=>{const h=ymd(new Date());if(tag===heute0)tag=h;heute0=h;$('heute').textContent=lang(h)};datum();
