@@ -15,8 +15,8 @@
 <div id="install" class="leiste" hidden><span id="installtext"></span><button id="installgo" hidden>Installieren</button><button id="installweg">Später</button></div>
 
 <main id="ein">
-<section class="band zone" id="start" hidden><div class="in"><h2>Schon einmal benutzt?</h2><p>Dieses Tagebuch ist leer. Hast du eine Sicherung, hol deine Werte hier zurück. Sonst trag einfach unten deine erste Messung ein.</p>
-<div class="row"><label class="knopf go">Sicherung einlesen<input type="file" id="import2" accept=".json,.txt,application/json,text/plain"></label><button id="ordner2" hidden>Sicherungsordner wählen</button></div><p id="startmsg" role="status"></p></div></section>
+<section class="band zone" id="start" hidden><div class="in"><h2>Schon einmal benutzt?</h2><p>Dieses Tagebuch ist leer. Hast du ein Backup (JSON-Datei), hol deine Werte hier zurück. Sonst trag einfach unten deine erste Messung ein.</p>
+<div class="row"><label class="knopf go">JSON einlesen<input type="file" id="import2" accept=".json,.txt,application/json,text/plain"></label><button id="ordner2" hidden>Sicherungsordner wählen</button></div><p id="startmsg" role="status"></p></div></section>
 <section class="band"><div class="in"><h2 id="formtitel">Neue Messung</h2>
 <form id="f" novalidate>
 <div class="gross"><label for="bp">Blutdruck und Puls</label><input id="bp" inputmode="numeric" autocomplete="off" placeholder="oben/unten/Puls" aria-describedby="bpinfo"><p class="soft" id="bpinfo"></p></div>
@@ -39,7 +39,7 @@
 <section class="band"><div class="in"><div class="tag"><h2>Mittelwerte</h2><select id="tage" aria-label="Zeitraum"></select></div><div class="fig" id="mittel"></div><p class="soft" id="basis"></p></div></section>
 <section class="band zone"><div class="in"><h2>Blutdruck morgens und abends</h2><svg id="c1" role="img" aria-label="Verlauf des oberen Blutdruckwerts"></svg><p class="soft">Gezeigt wird der obere Wert.</p>
 <h2 class="ab">Blutzucker morgens und abends</h2><svg id="c2" role="img" aria-label="Verlauf des Blutzuckers"></svg><div class="leg" id="leg"></div><p class="soft" id="zielinfo"></p></div></section>
-<section class="band"><div class="in"><h2>Alle Messungen</h2><div id="undo" class="leiste" hidden><span>Messung gelöscht</span><button id="zurueck">Rückgängig</button></div><div id="liste"></div><button id="mehrliste" hidden>Ältere anzeigen</button></div></section>
+<section class="band"><div class="in"><h2>Alle Messungen</h2><div class="row"><button class="go" id="export2">JSON herunterladen</button></div><p class="soft">Backup mit allen Einträgen, Tabletten und Einstellungen.</p><p id="exportmsg" role="status"></p><div id="undo" class="leiste" hidden><span>Messung gelöscht</span><button id="zurueck">Rückgängig</button></div><div id="liste"></div><button id="mehrliste" hidden>Ältere anzeigen</button></div></section>
 </main>
 
 <main id="arzt" hidden>
@@ -59,10 +59,10 @@
 <fieldset><legend>Blutzucker in <span class="einheit">mg/dl</span></legend><div class="drei"><label>Vor Essen von<input id="zVon" inputmode="decimal"></label><label>Vor Essen bis<input id="zBis" inputmode="decimal"></label><label>Danach bis<input id="zNach" inputmode="decimal"></label></div></fieldset>
 <button class="go">Zielwerte speichern</button><p id="zmsg" role="status"></p></form></div></section>
 <section class="band zone"><div class="in"><h2>Medikamentenplan</h2><p>Anzahl je Tageszeit, so wie es verordnet ist. Halbe Tabletten als 0,5.</p><div id="planedit"></div><div class="row"><button id="planplus">Mittel hinzufügen</button><button id="plansave" class="go">Plan speichern</button></div><p id="planmsg" role="status"></p></div></section>
-<section class="band"><div class="in"><h2>Datensicherung</h2><p>Deine Werte liegen nur auf diesem Gerät. Ohne Sicherung sind sie weg, wenn du die App löschst oder das Gerät verlierst.</p><p class="soft" id="sichinfo"></p>
-<div class="row"><button class="go" id="export">Sicherung speichern</button><label class="knopf">Sicherung einlesen<input type="file" id="import" accept=".json,.txt,application/json,text/plain"></label></div><div id="ordnerbox" hidden><h3>Automatisch in einen Ordner</h3><p id="ordnerinfo"></p><div class="row"><button id="ordner"></button><button id="ordnerweg" hidden>Ausschalten</button></div></div>
+<section class="band"><div class="in"><h2>Datensicherung</h2><p>Deine Werte liegen nur auf diesem Gerät. Ohne Backup sind sie weg, wenn du die App löschst oder das Gerät verlierst. Die JSON-Datei enthält alles: sämtliche Messungen, Tabletten, den Plan und die Einstellungen.</p><p class="soft" id="sichinfo"></p>
+<div class="row"><button class="go" id="export">JSON herunterladen</button><label class="knopf">JSON einlesen<input type="file" id="import" accept=".json,.txt,application/json,text/plain"></label></div><div id="ordnerbox" hidden><h3>Automatisch in einen Ordner</h3><p id="ordnerinfo"></p><div class="row"><button id="ordner"></button><button id="ordnerweg" hidden>Ausschalten</button></div></div>
 <div id="fund" class="hinweisbox" hidden><p id="fundtext"></p><div class="row"><button id="fundja" class="go">Einlesen</button><button id="fundnein">Nicht einlesen</button></div></div>
-<p class="soft" id="iphone" hidden>So geht es am iPhone: „Sicherung speichern“ antippen, „In Dateien sichern“ wählen und deinen Ordner aussuchen, zum Beispiel in iCloud Drive. Beim nächsten Mal schlägt das iPhone meist denselben Ordner vor.</p>
+<p class="soft" id="iphone" hidden>So geht es am iPhone: „JSON herunterladen“ antippen, „In Dateien sichern“ wählen und deinen Ordner aussuchen, zum Beispiel in iCloud Drive. Beim nächsten Mal schlägt das iPhone meist denselben Ordner vor.</p>
 <p class="soft" id="dauer"></p><p class="soft">Die Sicherungsdatei ist nicht verschlüsselt. Bewahre sie so auf wie einen Arztbrief.</p><p id="sichmsg" role="status"></p>
 <details><summary>Alle Daten löschen</summary><p>Das entfernt alle Messungen, Tabletten und Einstellungen von diesem Gerät. Sicherungsdateien in deinen Ordnern bleiben erhalten. Ohne Sicherung lässt es sich nicht rückgängig machen.</p><label>Zum Bestätigen LÖSCHEN eintippen<input id="weg" autocomplete="off"></label><div class="row"><button id="weggo" disabled>Endgültig löschen</button></div></details></div></section>
 </main>

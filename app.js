@@ -166,8 +166,10 @@ function zeigSich(){const h=ordner(),neu=(app.geaendert||0)>(app.sicherung||0),t
  $('ordnerinfo').textContent=!h?'Wähle einmal einen Ordner. Danach legt die App dort nach jeder Änderung eine Sicherung ab.':ordnerFehler||('Aktiv im Ordner „'+h.name+'“. Es bleiben die letzten 10 Tage mit Änderungen erhalten.');
  $('ordner').textContent=!h?'Ordner wählen':ordnerFehler?'Erneut erlauben':'Anderen Ordner wählen';$('ordnerweg').hidden=!h;
  const faellig=!h&&E.length>=3&&neu&&(tage==null||tage>=7);$('sichbar').hidden=!(faellig||(h&&ordnerFehler));$('sichtext').textContent=h&&ordnerFehler?ordnerFehler:tage==null?'Noch keine Sicherung. Lege jetzt eine an.':'Letzte Sicherung vor '+Math.floor(tage)+' Tagen.';$('sichgo').textContent=h&&ordnerFehler?'Erlauben':'Jetzt sichern'}
-$('export').onclick=async()=>{const t=Date.now();try{if(await gib('Messtagebuch-Sicherung-'+ymd(new Date())+'.json','application/json',inhalt())){await schreibe([['set','einstellungen/app',{...app,sicherung:t}]]);$('sichmsg').textContent='Sicherung erstellt. Prüfe kurz, ob die Datei am gewünschten Ort liegt.'}else $('sichmsg').textContent='Nicht gespeichert.'}catch(e){console.error(e);$('sichmsg').textContent='Sicherung hat nicht geklappt.'}};
-$('sichgo').onclick=()=>ordner()?erlaube():$('export').onclick();
+async function exportiere(wo){const t=Date.now(),sag=m=>{$('sichmsg').textContent=$('exportmsg').textContent='';$(wo).textContent=m};if(leerApp())return sag('Es gibt noch keine Einträge zum Herunterladen.');const n=E.length;
+ try{if(await gib('Messtagebuch-Sicherung-'+ymd(new Date())+'.json','application/json',inhalt())){await schreibe([['set','einstellungen/app',{...app,sicherung:t}]]);sag('Backup mit '+n+(n===1?' Messung':' Messungen')+' erstellt. Prüfe kurz, ob die Datei am gewünschten Ort liegt.')}else sag('Nicht gespeichert.')}catch(e){console.error(e);sag('Das Herunterladen hat nicht geklappt.')}}
+$('export').onclick=()=>exportiere('sichmsg');$('export2').onclick=()=>exportiere('exportmsg');
+$('sichgo').onclick=()=>ordner()?erlaube():exportiere('sichmsg');
 /* Eigene Dateinamen je Installation: Nach einem Datenverlust wird nie eine alte Sicherung überschrieben */
 const NAME=/^Messtagebuch-Sicherung-([a-z0-9]{6}-)?\d{4}-\d\d-\d\d\.json$/;
 let sKette=Promise.resolve();
