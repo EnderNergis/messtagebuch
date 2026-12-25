@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Mein Messtagebuch</title>
+<meta name="description" content="Tagebuch für Blutdruck, Puls, Blutzucker und Tabletten. Alle Werte bleiben auf dem Gerät.">
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self';connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="theme-color" content="#3d1242"><meta name="apple-mobile-web-app-title" content="Messtagebuch"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="style.css">
+</head><body>
+<header class="band"><div class="in"><h1>Mein Messtagebuch</h1><p id="heute"></p>
+<nav aria-label="Bereiche"><button data-t="ein" aria-pressed="true">Eintragen</button><button data-t="verlauf" aria-pressed="false">Verlauf</button><button data-t="arzt" aria-pressed="false">Arzt</button><button data-t="mehr" aria-pressed="false">Mehr</button></nav></div></header>
+<div id="state" class="leiste" role="status" hidden></div>
+<div id="update" class="leiste" hidden><span>Eine neue Version ist da.</span><button id="updatego">Aktualisieren</button></div>
+<div id="install" class="leiste" hidden><span id="installtext"></span><button id="installgo" hidden>Installieren</button><button id="installweg">Später</button></div>
+
+<main id="ein">
+<section class="band"><div class="in"><h2 id="formtitel">Neue Messung</h2>
+<form id="f" novalidate>
+<div class="gross"><label for="bp">Blutdruck und Puls</label><input id="bp" inputmode="numeric" autocomplete="off" placeholder="oben/unten/Puls" aria-describedby="bpinfo"><p class="soft" id="bpinfo"></p></div>
+<div class="gross"><label for="zucker">Blutzucker in <span class="einheit">mg/dl</span></label><input id="zucker" inputmode="decimal" autocomplete="off"></div>
+<div><span id="tzl" class="lab">Tageszeit</span><div class="seg" role="group" aria-labelledby="tzl"><button type="button" id="tzm" data-z="morgens" aria-pressed="false">Morgens</button><button type="button" id="tza" data-z="abends" aria-pressed="false">Abends</button></div><p class="soft" id="tzinfo"></p></div>
+<label>Zucker gemessen<select id="kontext"><option value="nüchtern">nüchtern, vor dem Frühstück</option><option value="vor dem Essen">vor dem Essen</option><option value="nach dem Essen">nach dem Essen</option><option value="sonst">zu einer anderen Zeit</option></select></label>
+<label class="chk"><input type="checkbox" id="ruhe">Vorher mindestens 5 Minuten ruhig gesessen</label>
+<details id="detail"><summary>Notiz, Datum oder Uhrzeit</summary>
+<label>Notiz<input id="notiz" maxlength="200" placeholder="z. B. Beschwerden, Sport, spät gegessen"></label>
+<div class="zwei eng"><label>Datum<input type="date" id="datum"></label><label>Uhrzeit<input type="time" id="zeit"></label></div>
+<p class="soft">Nur nötig, wenn es genau sein soll oder die Messung von einem anderen Tag ist.</p></details>
+<p id="fehler" role="alert"></p>
+<div class="row"><button class="go" id="speichern" disabled>Speichern</button><button type="button" id="abbrechen" hidden>Abbrechen</button></div>
+</form><p id="hinweis" class="ok" role="status"></p></div></section>
+<section class="band zone"><div class="in"><h2>Tabletten</h2>
+<div class="tag"><button id="tz" aria-label="Tag zurück">←</button><strong id="tagname"></strong><button id="tv" aria-label="Tag vor">→</button></div><div class="zwei" id="tabs"></div></div></section>
+</main>
+
+<main id="verlauf" hidden>
+<section class="band"><div class="in"><div class="tag"><h2>Mittelwerte</h2><select id="tage" aria-label="Zeitraum"></select></div><div class="fig" id="mittel"></div><p class="soft" id="basis"></p></div></section>
+<section class="band zone"><div class="in"><h2>Blutdruck morgens und abends</h2><svg id="c1" role="img" aria-label="Verlauf des oberen Blutdruckwerts"></svg><p class="soft">Gezeigt wird der obere Wert.</p>
+<h2 class="ab">Blutzucker morgens und abends</h2><svg id="c2" role="img" aria-label="Verlauf des Blutzuckers"></svg><div class="leg" id="leg"></div><p class="soft" id="zielinfo"></p></div></section>
+<section class="band"><div class="in"><h2>Alle Messungen</h2><div id="undo" class="leiste" hidden><span>Messung gelöscht</span><button id="zurueck">Rückgängig</button></div><div id="liste"></div><button id="mehrliste" hidden>Ältere anzeigen</button></div></section>
+</main>
+
+<main id="arzt" hidden>
+<section class="band"><div class="in"><h2>Übersicht für die Praxis</h2>
+<div class="zwei eng"><label>Name (freiwillig)<input id="name" maxlength="80" autocomplete="off"></label><label>Zeitraum<select id="tage2"></select></label></div>
+<div class="row"><button class="go" id="pdf">Als PDF speichern</button><button id="kopie">Als Text kopieren</button></div><p id="pdfmsg" role="status" class="soft"></p>
+<div class="fig" id="mittel2"></div><p class="soft" id="basis2"></p></div></section>
+<section class="band zone"><div class="in"><h2>Messwerte</h2><table><thead><tr class="mn"><th></th><th colspan="2">Blutdruck/Puls</th><th colspan="2">Zucker <span class="einheit">mg/dl</span></th></tr><tr><th>Tag</th><th>morgens</th><th>abends</th><th>morgens</th><th>abends</th></tr></thead><tbody id="tab"></tbody></table><p class="soft">* ohne Haken bei „ruhig gesessen“. Zucker morgens ist nüchtern gemessen, wenn nichts anderes dabeisteht.</p></div></section>
+<section class="band"><div class="in"><h2>Aktuelle Tabletten</h2><div id="planliste"></div></div></section>
+</main>
+
+<main id="mehr" hidden>
+<section class="band"><div class="in"><h2>Persönliche Zielwerte</h2><p>Trage hier die Werte ein, die du mit deiner Praxis vereinbart hast. Die Farben zeigen nur, ob ein Wert in diesem Bereich liegt.</p>
+<form id="zf" novalidate>
+<label>Zucker-Einheit<select id="einheit"><option value="mg">mg/dl</option><option value="mmol">mmol/l</option></select></label>
+<fieldset><legend>Blutdruck</legend><div class="drei"><label>Oben von<input id="sysVon" inputmode="numeric"></label><label>Oben bis<input id="sysBis" inputmode="numeric"></label><label>Unten bis<input id="diaBis" inputmode="numeric"></label></div></fieldset>
+<fieldset><legend>Blutzucker in <span class="einheit">mg/dl</span></legend><div class="drei"><label>Vor Essen von<input id="zVon" inputmode="decimal"></label><label>Vor Essen bis<input id="zBis" inputmode="decimal"></label><label>Danach bis<input id="zNach" inputmode="decimal"></label></div></fieldset>
+<button class="go">Zielwerte speichern</button><p id="zmsg" role="status"></p></form></div></section>
+<section class="band zone"><div class="in"><h2>Medikamentenplan</h2><p>Anzahl je Tageszeit, so wie es verordnet ist. Halbe Tabletten als 0,5.</p><div id="planedit"></div><div class="row"><button id="planplus">Mittel hinzufügen</button><button id="plansave" class="go">Plan speichern</button></div><p id="planmsg" role="status"></p></div></section>
+<section class="band"><div class="in"><h2>Datensicherung</h2><p>Deine Werte liegen nur auf diesem Gerät. Ohne Sicherung sind sie weg, wenn du die App löschst oder das Gerät verlierst.</p><p class="soft" id="sichinfo"></p>
+<div class="row"><button class="go" id="export">Sicherung speichern</button><label class="knopf">Sicherung einlesen<input type="file" id="import" accept=".json,application/json"></label></div><p class="soft">Die Sicherungsdatei ist nicht verschlüsselt. Bewahre sie so auf wie einen Arztbrief.</p><p id="sichmsg" role="status"></p>
+<details><summary>Alle Daten löschen</summary><p>Das entfernt alle Messungen, Tabletten und Einstellungen von diesem Gerät. Es lässt sich nicht rückgängig machen.</p><label>Zum Bestätigen LÖSCHEN eintippen<input id="weg" autocomplete="off"></label><div class="row"><button id="weggo" disabled>Endgültig löschen</button></div></details></div></section>
+</main>
+<footer class="band"><div class="in soft"><p>Dieses Tagebuch zeichnet Werte auf. Es beurteilt sie nicht und ersetzt keinen Arzt. Im Notfall 112, ärztlicher Bereitschaftsdienst in Deutschland 116117.</p><p><a href="rechtliches.html">Impressum und Datenschutz</a></p></div></footer>
+<script src="jspdf.umd.min.js" defer></script><script src="app.js" defer></script>
+</body></html>
