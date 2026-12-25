@@ -40,7 +40,7 @@
 <main id="verlauf" hidden>
 <section class="band"><div class="in"><div class="tag"><h2>Mittelwerte</h2><select id="tage" aria-label="Zeitraum"></select></div><div class="fig" id="mittel"></div><p class="soft" id="basis"></p></div></section>
 <section class="band zone"><div class="in"><h2>Blutdruck morgens und abends</h2><svg id="c1" role="img" aria-label="Verlauf des oberen Blutdruckwerts"></svg><p class="soft">Gezeigt wird der obere Wert.</p>
-<h2 class="ab">Blutzucker morgens und abends</h2><svg id="c2" role="img" aria-label="Verlauf des Blutzuckers"></svg><div class="leg" id="leg"></div><p class="soft" id="zielinfo"></p></div></section>
+<h2 class="ab">Blutzucker morgens und abends</h2><svg id="c2" role="img" aria-label="Verlauf des Blutzuckers"></svg><div class="leg" id="leg"></div><p class="soft" id="zielinfo"></p><button id="zielhin" hidden>Zielwerte eintragen</button></div></section>
 <section class="band"><div class="in"><h2>Backup aller Werte</h2><div class="row"><button class="go" id="export2">JSON herunterladen</button></div><p class="soft">Backup mit allen Einträgen, Tabletten und Einstellungen.</p><p id="exportmsg" role="status"></p><h2 class="ab">Alle Messungen</h2><div id="undo" class="leiste" hidden><span>Messung gelöscht</span><button id="zurueck">Rückgängig</button></div><div id="liste"></div><button id="mehrliste" hidden>Ältere anzeigen</button></div></section>
 </main>
 
@@ -54,11 +54,12 @@
 </main>
 
 <main id="mehr" hidden>
-<section class="band"><div class="in"><h2>Persönliche Zielwerte</h2><p>Trage hier die Werte ein, die du mit deiner Praxis vereinbart hast. Die Farben zeigen nur, ob ein Wert in diesem Bereich liegt.</p>
+<section class="band"><div class="in"><h2>Persönliche Zielwerte</h2><p>Trage hier die Werte ein, die du mit deiner Praxis vereinbart hast. Die Farben zeigen nur, wo ein Wert zu diesen Grenzen liegt: grün im Bereich, gelb darüber, blau darunter, rot ab deiner roten Grenze.</p>
 <form id="zf" novalidate>
 <label>Zucker-Einheit<select id="einheit"><option value="mg">mg/dl</option><option value="mmol">mmol/l</option></select></label>
 <fieldset><legend>Blutdruck</legend><div class="drei"><label>Oben von<input id="sysVon" inputmode="numeric"></label><label>Oben bis<input id="sysBis" inputmode="numeric"></label><label>Unten bis<input id="diaBis" inputmode="numeric"></label></div></fieldset>
 <fieldset><legend>Blutzucker in <span class="einheit">mg/dl</span></legend><div class="drei"><label>Vor Essen von<input id="zVon" inputmode="decimal"></label><label>Vor Essen bis<input id="zBis" inputmode="decimal"></label><label>Danach bis<input id="zNach" inputmode="decimal"></label></div></fieldset>
+<fieldset><legend>Rot ab (freiwillig)</legend><div class="drei"><label>Oben<input id="sysRot" inputmode="numeric"></label><label>Unten<input id="diaRot" inputmode="numeric"></label><label>Zucker<input id="zRot" inputmode="decimal"></label></div></fieldset>
 <button class="go">Zielwerte speichern</button><p id="zmsg" role="status"></p></form></div></section>
 <section class="band zone"><div class="in"><h2>Medikamentenplan</h2><p>Anzahl je Tageszeit, so wie es verordnet ist. Halbe Tabletten als 0,5.</p><div id="planedit"></div><div class="row"><button id="planplus">Mittel hinzufügen</button><button id="plansave" class="go">Plan speichern</button></div><p id="planmsg" role="status"></p></div></section>
 <section class="band" id="backup"><div class="in"><h2>Backup aller Werte</h2><p>Deine Werte liegen nur auf diesem Gerät. Ohne Backup sind sie weg, wenn du die App löschst oder das Gerät verlierst. Die JSON-Datei enthält alles: sämtliche Messungen, Tabletten, den Plan und die Einstellungen.</p><p class="soft" id="sichinfo"></p>
