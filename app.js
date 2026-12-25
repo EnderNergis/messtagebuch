@@ -34,6 +34,7 @@ const hatZiel=()=>[...ZF,...ZZ].some(i=>ziele[i]!=null),hatRot=()=>['sysRot','di
 const punkt=f=>f?`<span class="p" role="img" aria-label="${FARBE[f]}" style="background:var(--${f})"></span>`:'';
 
 /* ---------- Formular ---------- */
+const symVon=()=>symOk(E.find(x=>x.id===editId)?.symptome);
 const F=['bp','zucker','kontext','notiz','datum','zeit'];
 /* Werte ab 100 beginnen mit 1 oder 2, alle anderen sind zweistellig */
 const teile=z=>{const t=[];for(let i=0;i<3&&z;i++){const n=/^[12]/.test(z)?3:2;t.push(z.slice(0,n));z=z.slice(n)}return t},voll=t=>t.length===(/^[12]/.test(t)?3:2);
@@ -51,13 +52,13 @@ const ber=(v,a,b,n)=>{if(v==null)return null;if(!Number.isInteger(v)||v<a||v>b)t
 function zuckerEin(id,n){const v=dez($(id).value);if(v==null)return null;const[a,b]=mm()?[1,50]:[20,900];if(!(v>=a&&v<=b))throw n+': bitte einen Wert von '+a+' bis '+b+' '+einh()+' eingeben. Die Einheit lässt sich unter „Mehr“ ändern.';return mm()?v*MMOL:Math.round(v)}
 $('f').onsubmit=async ev=>{ev.preventDefault();$('fehler').textContent=$('hinweis').textContent='';let e={};
  try{const[a,b,c]=bpT();e.sys=ber(a?+a:null,50,299,'Oberer Wert');e.dia=ber(b?+b:null,30,199,'Unterer Wert');e.puls=ber(c?+c:null,25,250,'Puls');e.zucker=zuckerEin('zucker','Blutzucker');e.notiz=eine($('notiz').value);
-  if((e.sys==null)!==(e.dia==null))throw'Bitte beide Blutdruckwerte eintragen.';if(e.sys!=null&&e.sys<=e.dia)throw'Der obere Wert muss größer sein als der untere.';if(e.sys==null&&e.zucker==null&&!e.notiz)throw'Bitte mindestens einen Wert eintragen.';
+  if((e.sys==null)!==(e.dia==null))throw'Bitte beide Blutdruckwerte eintragen.';if(e.sys!=null&&e.sys<=e.dia)throw'Der obere Wert muss größer sein als der untere.';if(e.sys==null&&e.zucker==null&&!e.notiz&&!symVon().length)throw'Bitte mindestens einen Wert eintragen.';
   const n=new Date(),jetzt=hm(n),heute=ymd(n),aendern=!$('abbrechen').hidden;kAuto();e.datum=$('datum').value||heute;e.zeit=$('zeit').value;
   if(e.datum>heute||(e.datum===heute&&e.zeit>jetzt))throw'Der Zeitpunkt liegt in der Zukunft.';
   if(e.zeit&&tz&&nachUhr(e.zeit)!=='tagsüber'&&nachUhr(e.zeit)!==tz)throw'Die Uhrzeit '+e.zeit+' passt nicht zu „'+tz+'“. Bitte eins von beiden ändern.';
   if(!e.zeit&&!aendern&&e.datum===heute&&(!tz||nachUhr(jetzt)===tz))e.zeit=jetzt;if(!e.zeit&&!tz)throw'Bitte Morgens oder Abends wählen.';
   if(!e.zeit&&e.datum===heute&&tz==='abends'&&jetzt<'17:00')throw'Heute Abend liegt noch in der Zukunft. Für einen früheren Tag bitte das Datum angeben.';
-  e.tz=tz;e.kontext=e.zucker==null?'':$('kontext').value;e.ruhe=$('ruhe').checked;
+  e.tz=tz;e.kontext=e.zucker==null?'':$('kontext').value;e.ruhe=$('ruhe').checked;const sy=symVon();if(sy.length)e.symptome=sy;
  }catch(x){if(typeof x!=='string')console.error(x);$('fehler').textContent=typeof x==='string'?x:'Bitte Eingaben prüfen.';return}
  const id=editId||'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);$('speichern').disabled=true;
  try{await speichere([['set','messungen/'+id,e]]);leer();$('hinweis').textContent='Gespeichert: '+[wert(e),e.zucker!=null?fz(e.zucker)+' '+einh():''].filter(Boolean).join(', ')+' ('+zone(e)+', '+kurz(e.datum)+')';navigator.storage?.persist?.().then(dauer).catch(()=>{})}catch(x){console.error(x);$('fehler').textContent=FEHLER}
@@ -117,9 +118,9 @@ const charts=()=>{const a=im(),z=ziele;kurve($('c1'),a,'sys',stufe,[z.sysVon,z.s
 /* Ein Tag je Zeile, morgens und abends nebeneinander */
 function tage(a){const m={};for(const e of a){const t=m[e.datum]??={d:e.datum,bm:[],ba:[],zm:[],za:[],n:[]},o=zone(e),k=o==='morgens'?'m':'a',w=wert(e),x=[],u=e.zeit||'';
  if(o==='tagsüber'){if(w)x.push(w+stern(e));if(e.zucker!=null)x.push('Zucker '+fz(e.zucker))}else{if(w)t['b'+k].push([u,w+stern(e),stufe(e)]);if(e.zucker!=null)t['z'+k].push([u,fz(e.zucker),stufeZ(e)])}
- if(e.kontext&&!(o==='morgens'&&e.kontext==='nüchtern'))x.push('Zucker '+(e.kontext==='sonst'?'zu anderer Zeit':e.kontext));if(e.notiz)x.push(e.notiz);if(x.length)t.n.push((e.zeit?e.zeit+' Uhr':o)+': '+x.join(', '))}return Object.values(m)}
+ if(e.kontext&&!(o==='morgens'&&e.kontext==='nüchtern'))x.push('Zucker '+(e.kontext==='sonst'?'zu anderer Zeit':e.kontext));x.push(...(e.symptome||[]));if(e.notiz)x.push(e.notiz);if(x.length)t.n.push((e.zeit?e.zeit+' Uhr':o)+': '+x.join(', '))}return Object.values(m)}
 const zelle=x=>x.length?x.map(([t,w,f])=>`<strong>${esc(w)}</strong><br><small class="soft">${punkt(f)}${esc(t)}</small>`).join('<br>'):'–';
-const zusatz=e=>[e.sys!=null&&!e.ruhe?'ohne Angabe zur Ruhe':'',e.kontext&&'Zucker '+(e.kontext==='sonst'?'zu anderer Zeit':e.kontext),e.notiz].filter(Boolean).join(', ');
+const zusatz=e=>[e.sys!=null&&!e.ruhe?'ohne Angabe zur Ruhe':'',e.kontext&&'Zucker '+(e.kontext==='sonst'?'zu anderer Zeit':e.kontext),...(e.symptome||[]),e.notiz].filter(Boolean).join(', ');
 function alles(){const s=stat();document.querySelectorAll('.einheit').forEach(x=>x.textContent=einh());
  $('mittel').innerHTML=$('mittel2').innerHTML=s.f.map(([n,v])=>`<div><b>${v}</b>${n}</div>`).join('');$('basis').textContent=$('basis2').textContent=s.txt;
  const ab=[...E].reverse();$('mehrliste').hidden=ab.length<=wieviel;
@@ -189,18 +190,36 @@ async function waehleOrdner(){let h;try{h=await showDirectoryPicker({id:'messtag
  }catch(e){console.error(e);$('sichmsg').textContent='Der Ordner konnte nicht eingerichtet werden.'}}
 $('ordner').onclick=()=>ordner()&&ordnerFehler?erlaube():waehleOrdner();$('ordner2').onclick=waehleOrdner;
 $('ordnerweg').onclick=async()=>{try{ordnerFehler='';await schreibe([['weg','einstellungen/ordner']]);$('fund').hidden=true;$('sichmsg').textContent='Automatische Sicherung ausgeschaltet. Vorhandene Dateien bleiben im Ordner.'}catch(e){console.error(e);$('sichmsg').textContent=FEHLER}};
-$('fundja').onclick=async()=>{const m=await liesEin(fund.j);$('fund').hidden=true;$('sichmsg').textContent=m};$('fundnein').onclick=()=>{$('fund').hidden=true;ordnerSichern();$('sichmsg').textContent='Nicht eingelesen. Die alte Datei bleibt im Ordner.'};
+$('fundja').onclick=async()=>{const m=await liesEin(fund.j,'neu');$('fund').hidden=true;$('sichmsg').textContent=m};$('fundnein').onclick=()=>{$('fund').hidden=true;ordnerSichern();$('sichmsg').textContent='Nicht eingelesen. Die alte Datei bleibt im Ordner.'};
 const dauer=async()=>{try{const p=await navigator.storage?.persisted?.();$('dauer').textContent=p===true?'Der Browser hat zugesagt, die Daten nicht von selbst zu löschen.':p===false?'Der Browser hat nicht zugesagt, die Daten dauerhaft zu behalten. Sichere deshalb regelmäßig.':''}catch{}};dauer();
 const zahlOk=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?v:null,txt=(v,n)=>typeof v==='string'?v.slice(0,n):'',tagOk=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(D(d));
+/* Beschwerden aus dem Tagebuch in Claude bleiben erhalten */
+const symOk=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x).slice(0,15).map(x=>x.slice(0,80)):[];
 /* Nur bekannte Felder mit gültigen Werten übernehmen */
 function pruefe(k,v){if(!v||typeof v!=='object')return null;let m;
- if((m=k.match(/^messungen\/[\w-]{1,40}$/))){const e={sys:zahlOk(v.sys,50,299),dia:zahlOk(v.dia,30,199),puls:zahlOk(v.puls,25,250),zucker:zahlOk(v.zucker,15,910),notiz:txt(v.notiz,200),datum:txt(v.datum,10),zeit:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.zeit)?v.zeit:'',tz:['morgens','abends'].includes(v.tz)?v.tz:'',kontext:['nüchtern','vor dem Essen','nach dem Essen','sonst'].includes(v.kontext)?v.kontext:'',ruhe:v.ruhe===true};if(e.sys==null||e.dia==null)e.sys=e.dia=e.puls=null;return tagOk(e.datum)&&(e.zeit||e.tz)&&(e.sys!=null||e.zucker!=null||e.notiz)?e:null}
+ if((m=k.match(/^messungen\/[\w-]{1,40}$/))){const e={sys:zahlOk(v.sys,50,299),dia:zahlOk(v.dia,30,199),puls:zahlOk(v.puls,25,250),zucker:zahlOk(v.zucker,15,910),notiz:txt(v.notiz,200),datum:txt(v.datum,10),zeit:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.zeit)?v.zeit:'',tz:['morgens','abends'].includes(v.tz)?v.tz:'',kontext:['nüchtern','vor dem Essen','nach dem Essen','sonst'].includes(v.kontext)?v.kontext:'',ruhe:v.ruhe===true};const sy=symOk(v.symptome);if(sy.length)e.symptome=sy;if(e.sys==null||e.dia==null)e.sys=e.dia=e.puls=null;return tagOk(e.datum)&&(e.zeit||e.tz)&&(e.sys!=null||e.zucker!=null||e.notiz||sy.length)?e:null}
  if((m=k.match(/^tabletten\/(.+)$/)))return tagOk(m[1])&&Array.isArray(v.genommen)?{genommen:v.genommen.filter(x=>typeof x==='string').slice(0,200).map(x=>x.slice(0,90)),geplant:zahlOk(v.geplant,0,400)||0}:null;
  if(k==='einstellungen/plan')return Array.isArray(v.mittel)?{mittel:v.mittel.slice(0,60).filter(x=>x&&txt(x.name,80)).map(x=>({name:txt(x.name,80),...Object.fromEntries(ZEIT.map(([z])=>[z,zahlOk(x[z],0,20)||0]))}))}:null;
  if(k==='einstellungen/ziele')return{einheit:v.einheit==='mmol'?'mmol':'mg',...Object.fromEntries(ZF.map(i=>[i,zahlOk(v[i],30,299)])),...Object.fromEntries(ZZ.map(i=>[i,zahlOk(v[i],15,910)]))};
  if(k==='einstellungen/person')return{name:txt(v.name,80)};return null}
-async function liesEin(j){try{if(j?.app!=='messtagebuch'||!j.docs)throw 0;const ops=[];let n=0,x=0;for(const[k,v]of Object.entries(j.docs)){if(INTERN.includes(k))continue;const p=pruefe(k,v);if(p){ops.push(['set',k,p]);if(k.startsWith('messungen/'))n++}else x++}if(!ops.length)throw 0;planNeu=zielNeu=nameNeu=false;await speichere(ops);return n+(n===1?' Messung':' Messungen')+' eingelesen. Schon vorhandene andere Einträge bleiben erhalten.'+(x?' Ungültig und übersprungen: '+x+'.':'')+(j.docs['einstellungen/ziele']?' Farbgrenzen übernommen.':hatZiel()?'':' In dieser Datei stehen keine Farbgrenzen, deshalb bleiben die Punkte grau. Trage unter „Mehr“ Zielwerte ein.')}catch(e){if(e)console.error(e);return'Das ist keine lesbare Sicherung aus dieser App. Es wurde nichts geändert.'}}
-$('import').onchange=$('import2').onchange=async ev=>{const el=ev.target,f=el.files[0];if(!f)return;let j=null;try{if(f.size<2e7)j=JSON.parse(await f.text())}catch{}el.value='';const m=await liesEin(j);$('sichmsg').textContent=$('startmsg').textContent=m;if(!leerApp()&&el.id==='import2'){$('hinweis').textContent=m}};
+/* Einlesen: Neues kommt immer dazu. Weicht Vorhandenes ab, entscheidet der Nutzer. */
+const mKey=e=>[e.datum,e.zeit||e.tz,e.sys,e.dia,e.puls,e.zucker].map(x=>x??'').join('|'),MESS='messungen/';
+let offenJ=null;
+async function liesEin(j,modus){try{if(j?.app!=='messtagebuch'||!j.docs||typeof j.docs!=='object')throw 0;
+  const neu=[],anders=[],da=new Set(E.map(mKey));let x=0,gleich=0,gut=0;
+  for(const[k,v]of Object.entries(j.docs)){if(INTERN.includes(k))continue;const p=pruefe(k,v),m=k.startsWith(MESS);if(!p){x++;continue}gut++;
+   if(roh[k]){if(JSON.stringify(pruefe(k,roh[k]))===JSON.stringify(p)){if(m)gleich++}else anders.push(['set',k,p])}else if(m&&da.has(mKey(p)))gleich++;else neu.push(['set',k,p])}
+  if(!gut)throw 0;
+  if(anders.length&&!modus){const a=anders.filter(o=>o[1].startsWith(MESS)).length,t=anders.filter(o=>o[1].startsWith('tabletten/')).length,hat=k=>anders.some(o=>o[1]==='einstellungen/'+k),n=neu.filter(o=>o[1].startsWith(MESS)).length;
+   offenJ=j;$('jtext').textContent=(n?n+(n===1?' neue Messung':' neue Messungen')+' in der Datei. ':'')+'In der Datei anders als hier: '+[a&&a+(a===1?' Messung':' Messungen'),t&&'Tabletten an '+t+(t===1?' Tag':' Tagen'),hat('plan')&&'der Medikamentenplan',hat('ziele')&&'die Farbgrenzen',hat('person')&&'der Name'].filter(Boolean).join(', ')+'.';
+   $('jfrage').hidden=false;zeig('mehr');$('jfrage').scrollIntoView({block:'center'});return'Bitte wählen, was übernommen werden soll.'}
+  const ops=modus==='neu'?neu:[...neu,...anders];if(ops.length){if(ops.some(o=>o[1].startsWith('einstellungen/')))planNeu=zielNeu=nameNeu=false;await speichere(ops)}
+  const n=ops.filter(o=>o[1].startsWith(MESS)).length;
+  return n+(n===1?' Messung':' Messungen')+' eingelesen.'+(gleich?' '+gleich+(gleich===1?' war':' waren')+' schon da.':'')+(x?' Ungültig und übersprungen: '+x+'.':'')+(ops.some(o=>o[1]==='einstellungen/ziele')?' Farbgrenzen übernommen.':hatZiel()?'':' In dieser Datei stehen keine Farbgrenzen, deshalb bleiben die Punkte grau. Trage unter „Mehr“ Zielwerte ein.')
+ }catch(e){if(e)console.error(e);return e?'Das Einlesen hat nicht ganz geklappt. Bitte die Datei noch einmal einlesen.':'Das ist keine lesbare Sicherung aus dieser App. Es wurde nichts geändert.'}}
+const jEnde=async m=>{const j=offenJ;offenJ=null;$('jfrage').hidden=true;$('sichmsg').textContent=m&&j?await liesEin(j,m):'Nicht eingelesen. Es wurde nichts geändert.'};
+$('jalle').onclick=()=>jEnde('alle');$('jneu').onclick=()=>jEnde('neu');$('jnein').onclick=()=>jEnde();
+$('import').onchange=$('import2').onchange=async ev=>{const el=ev.target,f=el.files[0];if(!f)return;let j=null;try{if(f.size<2e7)j=JSON.parse(await f.text())}catch{}el.value='';offenJ=null;$('jfrage').hidden=true;const m=await liesEin(j);$('sichmsg').textContent=$('startmsg').textContent=m;if(!leerApp()&&el.id==='import2')$('hinweis').textContent=m};
 $('weg').oninput=()=>$('weggo').disabled=$('weg').value.trim()!=='LÖSCHEN';
 $('weggo').onclick=async()=>{try{planNeu=zielNeu=nameNeu=false;await schreibe([['leer']]);geloescht=null;$('undo').hidden=true;$('weg').value='';$('weggo').disabled=true;$('fund').hidden=true;leer();$('sichmsg').textContent='Alle Daten wurden von diesem Gerät gelöscht.'}catch(e){console.error(e);$('sichmsg').textContent='Löschen hat nicht geklappt.'}};
 
