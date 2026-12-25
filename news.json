@@ -1,1 +1,46 @@
-{"meldungen":[]}
+{
+ "meldungen": [
+  {
+   "titel": "Das ändert sich 2027 bei der Pflege",
+   "link": "https://www.bundesgesundheitsministerium.de/das-aendert-sich-2027-bei-der-pflege",
+   "datum": "2026-12-22",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Finanzentwicklung der GKV im 1. bis 3. Quartal 2026",
+   "link": "https://www.bundesgesundheitsministerium.de/finanzentwicklung-gkv-1-bis-3-quartal-2026",
+   "datum": "2026-12-04",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Linnemann: 7-Tage-Garantie für besonders dringliche Arzttermine",
+   "link": "https://www.bundesgesundheitsministerium.de/dringliche-arzttermine",
+   "datum": "2026-12-03",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Weitere Schritte für weniger Bürokratie im Gesundheitswesen",
+   "link": "https://www.bundesgesundheitsministerium.de/hib-kabinett",
+   "datum": "2026-12-02",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Gemeinsam für mehr Bewegung bei Kindern und Jugendlichen",
+   "link": "https://www.bundesgesundheitsministerium.de/dialogforum-kinder-und-jugendsport",
+   "datum": "2026-11-16",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Linnemann: Pflege geht über reine Versorgung hinaus",
+   "link": "https://www.bundesgesundheitsministerium.de/deutscher-pflegetag-2026",
+   "datum": "2026-11-12",
+   "quelle": "Bundesgesundheitsministerium"
+  },
+  {
+   "titel": "Pharmastandort Deutschland: Fachgremium übergibt Bericht zur Standortklausel",
+   "link": "https://www.bundesgesundheitsministerium.de/bericht-fachgremium-standortklausel",
+   "datum": "2026-09-29",
+   "quelle": "Bundesgesundheitsministerium"
+  }
+ ]
+}
