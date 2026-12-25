@@ -46,9 +46,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 h3{font-size:18px;margin:20px 0 4px}.hinweisbox{border:2px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}.knopf.go{border-color:var(--go)}
 /* Laufband oben, bleibt beim Scrollen sichtbar */
 #ticker{position:sticky;top:0;z-index:5;display:flex;background:#2a0b2e;color:#fff;border-bottom:1px solid #8b608f;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-#ticker button{border:0;border-radius:0;min-height:44px;font-size:15px;font-weight:400}#tickerzu{flex:1;overflow:hidden;padding:0;text-align:left}#tickerhalt{flex:none;width:48px;border-left:1px solid #8b608f!important;padding:0;font-size:13px!important}
-.lauf{display:inline-flex;white-space:nowrap;overflow-wrap:normal;animation:lauf 45s linear infinite}.lauf>span{padding-inline:16px 48px}#ticker.halt .lauf{animation-play-state:paused}#ticker :focus-visible{outline-color:#fff;outline-offset:-3px}
-@keyframes lauf{to{transform:translateX(-50%)}}
-html{scroll-padding-top:calc(46px + env(safe-area-inset-top))}
-@media(prefers-reduced-motion:reduce){.lauf{white-space:normal}.lauf>span{padding:8px 16px}.lauf .kopie,#tickerhalt{display:none}#ticker{position:static}html{scroll-padding-top:0}}
+#ticker button{border:0;border-radius:0;min-height:0;height:20px;line-height:20px;font-size:15px;font-weight:600}#tickerzu{flex:1;overflow:hidden;padding:0;text-align:left}#tickerhalt{flex:none;width:44px;padding:0;font-size:11px!important}
+.lauf{display:inline-flex;white-space:nowrap;overflow-wrap:normal;animation:lauf 90s linear infinite}.lauf>span{padding-inline:16px 40px}#ticker.halt .lauf{animation-play-state:paused}#ticker :focus-visible{outline-color:#fff;outline-offset:-3px}
+@keyframes lauf{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+html{scroll-padding-top:calc(22px + env(safe-area-inset-top))}
+@media(prefers-reduced-motion:reduce){.lauf>span{padding:0 16px}.lauf .kopie,#tickerhalt{display:none}#ticker{position:static}html{scroll-padding-top:0}}
 body>header:first-child{padding-top:max(20px,calc(env(safe-area-inset-top) + 12px))!important}
+/* Offizielle Nachrichten, laufen in Gegenrichtung */
+.nb{display:flex;background:#fdeee6;color:#241027;border-bottom:1px solid #d9c5d3;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}.nb #newslauf{flex:1;overflow:hidden;display:flex}.nb button{flex:none;width:44px;min-height:0;height:20px;line-height:20px;border:0;border-radius:0;padding:0;font-size:11px}
+.zug{display:inline-flex;flex:none;white-space:nowrap;overflow-wrap:normal;animation:zug 60s linear infinite}.zug>span{display:inline-flex}.zug a{display:inline-flex;gap:8px;min-height:0;height:20px;line-height:20px;padding-inline:16px 24px;font-size:15px;text-decoration:none}.zug a:hover{text-decoration:underline}.nb.halt .zug,.nb:focus-within .zug{animation-play-state:paused}
+@keyframes zug{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.zug{flex:1}.zug,.zug>span{display:block;white-space:normal}.zug .kopie,.zug a:nth-child(n+2),#newshalt{display:none}.zug a{display:block;padding:4px 16px;height:auto}}
