@@ -205,6 +205,7 @@ $('weggo').onclick=async()=>{try{planNeu=zielNeu=nameNeu=false;await schreibe([[
 /* ---------- Ansicht, Installation, Offline ---------- */
 function zeig(t){tab=t;['ein','verlauf','arzt','mehr'].forEach(i=>$(i).hidden=i!==t);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));charts();wachse()}
 document.querySelector('nav').onclick=ev=>{const t=ev.target.dataset.t;if(t){zeig(t);scrollTo(0,0)}};
+$('tickerzu').onclick=()=>{zeig('mehr');$('backup').scrollIntoView()};$('tickerhalt').onclick=()=>{const h=$('ticker').classList.toggle('halt');$('tickerhalt').setAttribute('aria-pressed',h);$('tickerhalt').setAttribute('aria-label',h?'Laufband starten':'Laufband anhalten');$('tickerhalt').textContent=h?'▶':'❚❚'};
 function status(t){$('state').textContent=t;$('state').hidden=!t}
 let heute0=ymd(new Date());const datum=()=>{const h=ymd(new Date());if(tag===heute0)tag=h;heute0=h;$('heute').textContent=lang(h)};datum();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){datum();kAuto();if(idb)zeigTab()}});

@@ -7,7 +7,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .band{padding:24px max(5vw,16px,env(safe-area-inset-right)) 24px max(5vw,16px,env(safe-area-inset-left))}.in{max-width:860px;margin:auto;container-type:inline-size}
 h1,h2,p{margin:0}h1{font-size:32px;line-height:1.05;font-weight:800}h2{font-size:23px;line-height:1.2;margin-bottom:12px}.ab{margin-top:28px}
-header{background:var(--deep);color:#fff;padding-top:max(24px,calc(env(safe-area-inset-top) + 12px))!important}header p{color:#ecd4e8;margin-top:6px}
+header{background:var(--deep);color:#fff;padding-top:20px!important}header p{color:#ecd4e8;margin-top:6px}
 footer{padding-bottom:max(24px,env(safe-area-inset-bottom))!important}footer p+p{margin-top:8px}a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
 button,.knopf{min-height:46px;border-radius:12px;border:1px solid var(--line);background:none;padding:8px 14px;cursor:pointer;font-weight:600;font-size:17px}
@@ -44,3 +44,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 @container(max-width:300px){.e{grid-template-columns:minmax(0,1fr)}table:not(.mess){font-size:13px}table:not(.mess) th{font-size:12px}}
 .stapel{display:grid;gap:12px}
 h3{font-size:18px;margin:20px 0 4px}.hinweisbox{border:2px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}.knopf.go{border-color:var(--go)}
+/* Laufband oben, bleibt beim Scrollen sichtbar */
+#ticker{position:sticky;top:0;z-index:5;display:flex;background:#2a0b2e;color:#fff;border-bottom:1px solid #8b608f;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#ticker button{border:0;border-radius:0;min-height:44px;font-size:15px;font-weight:400}#tickerzu{flex:1;overflow:hidden;padding:0;text-align:left}#tickerhalt{flex:none;width:48px;border-left:1px solid #8b608f!important;padding:0;font-size:13px!important}
+.lauf{display:inline-flex;white-space:nowrap;overflow-wrap:normal;animation:lauf 45s linear infinite}.lauf>span{padding-inline:16px 48px}#ticker.halt .lauf{animation-play-state:paused}#ticker :focus-visible{outline-color:#fff;outline-offset:-3px}
+@keyframes lauf{to{transform:translateX(-50%)}}
+html{scroll-padding-top:calc(46px + env(safe-area-inset-top))}
+@media(prefers-reduced-motion:reduce){.lauf{white-space:normal}.lauf>span{padding:8px 16px}.lauf .kopie,#tickerhalt{display:none}#ticker{position:static}html{scroll-padding-top:0}}
+body>header:first-child{padding-top:max(20px,calc(env(safe-area-inset-top) + 12px))!important}
