@@ -8,6 +8,8 @@ const eine=t=>String(t).replace(/\s+/g,' ').trim(),wachse=()=>document.querySele
 addEventListener('input',wachse);addEventListener('resize',wachse);addEventListener('toggle',wachse,true);
 const komma=n=>String(n).replace('.',','),dez=s=>{const t=String(s).trim().replace(',','.');return t===''?null:/^\d+(\.\d+)?$/.test(t)?+t:NaN};
 
+/* Übliche Uhrzeiten für Messen und Tabletten, änderbar unter „Mehr“ */
+const UM={m:'11:00',a:'23:00'},umOk=u=>Object.fromEntries(Object.entries(UM).map(([k,v])=>[k,/^([01]\d|2[0-3]):[0-5]\d$/.test(u?.[k])?u[k]:v]));let um=UM;const uhrT=t=>t.replace(/^0/,'').replace(':00','')+' Uhr';
 /* ---------- Speicher: nur auf diesem Gerät (IndexedDB) ---------- */
 let idb=null;const kanal='BroadcastChannel' in self?new BroadcastChannel('messtagebuch'):null;
 const oeffne=()=>new Promise((ok,nein)=>{const r=indexedDB.open('messtagebuch',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>nein(r.error)});
@@ -19,8 +21,8 @@ const FEHLER='Speichern hat nicht geklappt. Ist der Speicher des Geräts voll od
 
 let roh={},E=[],T={},plan=[],ziele={},person={},app={},planEd=[],planNeu=false,zielNeu=false,nameNeu=false,editId=null,tab='ein',tag=ymd(new Date()),wieviel=30;
 async function laden(){const d=await alleDocs();roh=d;E=[];T={};for(const[k,v]of Object.entries(d)){if(k.startsWith('messungen/'))E.push({...v,id:k.slice(10)});else if(k.startsWith('tabletten/'))T[k.slice(10)]=v}
- E.sort((a,b)=>sortZ(a).localeCompare(sortZ(b)));plan=d['einstellungen/plan']?.mittel||[];ziele=d['einstellungen/ziele']||{};person=d['einstellungen/person']||{};app=d['einstellungen/app']||{};
- if(!planNeu){planEd=plan.map(x=>({...x}));zeigPlanEd()}if(!zielNeu)zeigZiele();if(!nameNeu)$('name').value=person.name||'';alles()}
+ E.sort((a,b)=>sortZ(a).localeCompare(sortZ(b)));plan=d['einstellungen/plan']?.mittel||[];um=umOk(d['einstellungen/plan']?.um);$('tzm').innerHTML='Morgens<small>'+uhrT(um.m)+'</small>';$('tza').innerHTML='Abends<small>'+uhrT(um.a)+'</small>';ziele=d['einstellungen/ziele']||{};person=d['einstellungen/person']||{};app=d['einstellungen/app']||{};
+ if(!planNeu){planEd=plan.map(x=>({...x}));$('umm').value=um.m;$('uma').value=um.a;zeigPlanEd()}if(!zielNeu)zeigZiele();if(!nameNeu)$('name').value=person.name||'';alles()}
 kanal&&(kanal.onmessage=()=>laden());
 
 /* ---------- Einheit, Tageszeit, Zielbereich ---------- */
@@ -70,7 +72,7 @@ function bearbeite(id){const e=E.find(x=>x.id===id);if(!e)return;leer();editId=i
 const ZEIT=[['m','Morgens'],['mi','Mittags'],['a','Abends'],['n','Zur Nacht']];
 const reihe=()=>plan.flatMap(m=>ZEIT.filter(([k])=>m[k]>0).map(([k])=>({k:k+'|'+m.name,t:k,n:m[k],name:m.name})));
 function zeigTab(){const h=ymd(new Date());$('tagname').textContent=tag===h?'Heute':lang(tag);$('tv').disabled=tag>=h;const g=T[tag]?.genommen||[],r=reihe();
- $('tabs').innerHTML=!r.length?'<p>Noch kein Plan. Unter „Mehr“ kannst du deine Mittel eintragen.</p>':ZEIT.filter(([t])=>r.some(x=>x.t===t)).map(([t,n])=>`<div><h3>${n}</h3>${r.filter(x=>x.t===t).map(x=>`<label class="chk"><input type="checkbox" data-k="${esc(x.k)}" ${g.includes(x.k)?'checked':''}><span><strong>${esc(komma(x.n))} ×</strong> ${esc(x.name)}</span></label>`).join('')}</div>`).join('')}
+ $('tabs').innerHTML=!r.length?'<p>Noch kein Plan. Unter „Mehr“ kannst du deine Mittel eintragen.</p>':ZEIT.filter(([t])=>r.some(x=>x.t===t)).map(([t,n])=>`<div><h3>${n}${um[t]?', '+uhrT(um[t]):''}</h3>${r.filter(x=>x.t===t).map(x=>`<label class="chk"><input type="checkbox" data-k="${esc(x.k)}" ${g.includes(x.k)?'checked':''}><span><strong>${esc(komma(x.n))} ×</strong> ${esc(x.name)}</span></label>`).join('')}</div>`).join('')}
 let kette=Promise.resolve();
 $('tabs').onchange=ev=>{const k=ev.target.dataset.k;if(!k)return;const t=tag,an=ev.target.checked;kette=kette.then(()=>{const g=new Set(T[t]?.genommen||[]);an?g.add(k):g.delete(k);return speichere([g.size?['set','tabletten/'+t,{genommen:[...g],geplant:reihe().length}]:['weg','tabletten/'+t]])}).catch(e=>{console.error(e);zeigTab();status(FEHLER)})};
 const schieb=n=>{const d=D(tag);d.setDate(d.getDate()+n);tag=ymd(d);zeigTab()};$('tz').onclick=()=>schieb(-1);$('tv').onclick=()=>schieb(1);
@@ -78,8 +80,9 @@ function zeigPlanEd(){$('planedit').innerHTML=planEd.map((m,i)=>`<div class="pla
 $('planedit').oninput=ev=>{const d=ev.target.dataset;planEd[d.i][d.f]=ev.target.value;planNeu=true};
 $('planedit').onclick=ev=>{const x=ev.target.dataset.x;if(x==null)return;planEd.splice(x,1);planNeu=true;zeigPlanEd();wachse()};
 $('planplus').onclick=()=>{planEd.push({name:'',m:0,mi:0,a:0,n:0});planNeu=true;zeigPlanEd();wachse();$('pn'+(planEd.length-1)).focus()};
-$('plansave').onclick=async()=>{const n=[];for(const m of planEd){const x={name:eine(m.name)};if(!x.name)continue;for(const[k,t]of ZEIT){const v=dez(m[k]??0)??0;if(!(v>=0&&v<=20)){$('planmsg').textContent=x.name+', '+t+': bitte eine Anzahl von 0 bis 20 eingeben.';return}x[k]=v}if(n.some(y=>y.name===x.name)){$('planmsg').textContent=x.name+' steht doppelt im Plan.';return}n.push(x)}
- try{planNeu=false;await speichere([['set','einstellungen/plan',{mittel:n}]]);$('planmsg').textContent='Plan gespeichert.'}catch(e){planNeu=true;console.error(e);$('planmsg').textContent=FEHLER}};
+$('umm').oninput=$('uma').oninput=()=>planNeu=true;
+$('plansave').onclick=async()=>{const n=[],zu={m:$('umm').value,a:$('uma').value};if(!zu.m||!zu.a||zu.m>=zu.a){$('planmsg').textContent='Bitte beide Uhrzeiten eingeben, morgens vor abends.';return}for(const m of planEd){const x={name:eine(m.name)};if(!x.name)continue;for(const[k,t]of ZEIT){const v=dez(m[k]??0)??0;if(!(v>=0&&v<=20)){$('planmsg').textContent=x.name+', '+t+': bitte eine Anzahl von 0 bis 20 eingeben.';return}x[k]=v}if(n.some(y=>y.name===x.name)){$('planmsg').textContent=x.name+' steht doppelt im Plan.';return}n.push(x)}
+ try{planNeu=false;await speichere([['set','einstellungen/plan',{mittel:n,um:zu}]]);$('planmsg').textContent='Plan gespeichert.'}catch(e){planNeu=true;console.error(e);$('planmsg').textContent=FEHLER}};
 
 /* ---------- Zielwerte ---------- */
 const ZF=['sysVon','sysBis','diaBis','sysRot','diaRot'],ZZ=['zVon','zBis','zNach','zRot'];
@@ -142,7 +145,7 @@ function alles(){const s=stat();document.querySelectorAll('.einheit').forEach(x=
  const ab=[...E].reverse();$('mehrliste').hidden=ab.length<=wieviel;
  $('liste').innerHTML=ab.length?ab.slice(0,wieviel).map(e=>`<div class="e"><div><span class="soft">${esc(mitJahr(e.datum))}, ${esc(zone(e))}, ${esc(uz(e))}</span><br><strong>${punkt(stufe(e))}${esc(wert(e))}${wert(e)&&e.zucker!=null?' · ':''}${e.zucker!=null?punkt(stufeZ(e))+fz(e.zucker)+' '+einh():''}</strong><br><span class="soft">${esc(zusatz(e))}</span></div><div class="row"><button data-e="${esc(e.id)}">Ändern</button><button data-d="${esc(e.id)}">Löschen</button></div></div>`).join(''):'<p>Noch keine Messung. Unter „Eintragen“ geht es los.</p>';
  $('tab').innerHTML=tage(s.a).reverse().map(t=>`<tr${t.n.length?' class="mn"':''}><td>${kurz(esc(t.d))}</td>${[['Blutdruck morgens',t.bm],['Blutdruck abends',t.ba],['Zucker morgens',t.zm],['Zucker abends',t.za]].map(([l,x])=>`<td><span class="lb">${l}</span>${zelle(x)}</td>`).join('')}</tr>${t.n.length?`<tr><td colspan="5" class="soft">${t.n.map(esc).join('<br>')}</td></tr>`:''}`).join('')||'<tr><td colspan="5">Keine Werte im Zeitraum.</td></tr>';
- $('planliste').innerHTML=plan.length?`<table><thead><tr><th>Mittel</th><th>Früh</th><th>Mittag</th><th>Abend</th><th>Nacht</th></tr></thead><tbody>${plan.map(m=>`<tr><td>${esc(m.name)}</td>${ZEIT.map(([k])=>`<td>${m[k]?esc(komma(m[k])):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Kein Plan hinterlegt.</p>';
+ $('planliste').innerHTML=plan.length?`<table><thead><tr><th>Mittel</th><th>Früh<br>${um.m}</th><th>Mittag</th><th>Abend<br>${um.a}</th><th>Nacht</th></tr></thead><tbody>${plan.map(m=>`<tr><td>${esc(m.name)}</td>${ZEIT.map(([k])=>`<td>${m[k]?esc(komma(m[k])):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>Kein Plan hinterlegt.</p>';
  $('zielhin').hidden=hatZiel();const da=new Set(E.flatMap(e=>[stufe(e),stufeZ(e)]));$('leg').innerHTML=Object.entries(FARBE).filter(([k])=>k==='grau'?da.has(k):k!=='rot'||hatRot()).map(([k,t])=>`<span>${punkt(k)}${t[0].toUpperCase()+t.slice(1)}</span>`).join('');
  $('zielinfo').textContent=hatZiel()?'Grüne Fläche: dein eingetragener Zielbereich. Bei mehreren Messungen zählt die auffälligste.':'Für Farben unter „Mehr“ die mit der Praxis vereinbarten Zielwerte eintragen.';
 
@@ -160,7 +163,7 @@ $('name').oninput=()=>nameNeu=true;$('name').onchange=async()=>{try{nameNeu=fals
 async function gib(name,typ,daten){let f=new File([daten],name,{type:typ});const teilbar=x=>matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[x]});if(typ==='application/json'&&istIos&&!teilbar(f)){const t=new File([daten],name.replace(/json$/,'txt'),{type:'text/plain'});if(teilbar(t))f=t}
  if(teilbar(f)){try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return true}
-$('kopie').onclick=async()=>{const s=stat(),t=['Messtagebuch',eine($('name').value),'Zeitraum: '+zr(),zielText()&&'Zielwerte: '+zielText(),'',...s.f.map(x=>x.join(': ')),s.txt,'','Messwerte',...s.a.map(e=>[mitJahr(e.datum)+' '+zone(e)+' '+uz(e),wert(e)&&wert(e)+stern(e),e.zucker!=null?'Zucker '+fz(e.zucker):'',zusatz(e)].filter(Boolean).join(' | ')),'','Tabletten (früh-mittag-abend-nacht)',...plan.map(m=>m.name+': '+ZEIT.map(([k])=>komma(m[k]||0)).join('-'))].filter(x=>x!=null&&x!==false).join('\n');try{await navigator.clipboard.writeText(t);$('pdfmsg').textContent='Text kopiert.'}catch{$('pdfmsg').textContent='Kopieren wurde vom Gerät abgelehnt.'}};
+$('kopie').onclick=async()=>{const s=stat(),t=['Messtagebuch',eine($('name').value),'Zeitraum: '+zr(),zielText()&&'Zielwerte: '+zielText(),'',...s.f.map(x=>x.join(': ')),s.txt,'','Messwerte',...s.a.map(e=>[mitJahr(e.datum)+' '+zone(e)+' '+uz(e),wert(e)&&wert(e)+stern(e),e.zucker!=null?'Zucker '+fz(e.zucker):'',zusatz(e)].filter(Boolean).join(' | ')),'','Tabletten (früh-mittag-abend-nacht), früh '+uhrT(um.m)+', abends '+uhrT(um.a),...plan.map(m=>m.name+': '+ZEIT.map(([k])=>komma(m[k]||0)).join('-'))].filter(x=>x!=null&&x!==false).join('\n');try{await navigator.clipboard.writeText(t);$('pdfmsg').textContent='Text kopiert.'}catch{$('pdfmsg').textContent='Kopieren wurde vom Gerät abgelehnt.'}};
 function bauPdf(){const d=new jspdf.jsPDF(),s=stat(),dick=(g=10)=>{d.setFont('helvetica','bold');d.setFontSize(g)},duenn=(g=9)=>{d.setFont('helvetica','normal');d.setFontSize(g)};let y=20;
  const rein=t=>String(t).replace(/[–—]/g,'-').replace(/[„“”]/g,'"').replace(/[‚‘’]/g,"'"),seite=n=>{if(y+n>280){d.addPage();y=20;return true}},z=(t,g=10,f=duenn)=>{f(g);for(const l of d.splitTextToSize(rein(t),180)){if(seite(6))f(g);d.text(l,15,y);y+=g*.5}};
  z('Messtagebuch Blutdruck und Blutzucker',18,dick);y+=1;if(eine($('name').value))z('Name: '+eine($('name').value),11);z('Zeitraum: '+zr()+', erstellt am '+new Date().toLocaleDateString('de-DE'),11);if(zielText())z('Eingetragene Zielwerte: '+zielText(),10);y+=4;
@@ -170,7 +173,7 @@ function bauPdf(){const d=new jspdf.jsPDF(),s=stat(),dick=(g=10)=>{d.setFont('he
  for(const t of tage(s.a)){duenn();const b=t.n.flatMap(q=>d.splitTextToSize(rein(q),158)),sp=[t.bm,t.ba,t.zm,t.za],h=Math.max(1,...sp.map(q=>q.length))*5;if(seite(Math.min(h,200)+Math.min(b.length,10)*4+4))kopf();
   dick();d.text(kurz(t.d),X[0],y);sp.forEach((q,i)=>q.length?q.forEach(([u,w,f],j)=>{dick();d.setTextColor(...(RGB[f]||[0,0,0]));d.text(w,X[i+1],y+j*5);d.setTextColor(0,0,0);const br=d.getTextWidth(w);duenn(8);d.text(u,X[i+1]+br+2,y+j*5)}):d.text('-',X[i+1],y));y+=h;duenn();for(const l of b){if(seite(5)){kopf();duenn()}d.text(l,X[1],y);y+=4}d.setDrawColor(200);d.line(15,y-2.5,195,y-2.5);y+=2.5}
  y+=2;if(zielText())z('Farben: grün im eingetragenen Zielbereich, gelb darüber, blau darunter'+(hatRot()?', rot ab der eingetragenen roten Grenze':'')+'.',9);z('* 5 Minuten Ruhe vor der Messung nicht angegeben. Zucker morgens ist nüchtern, wenn nichts anderes dabeisteht.',9);
- if(plan.length){y+=5;seite(25);z('Aktuelle Tabletten (früh - mittag - abend - nacht)',12,dick);y+=1;plan.forEach(m=>z(m.name+':  '+ZEIT.map(([k])=>komma(m[k]||0)).join(' - '),10))}return d.output('arraybuffer')}
+ if(plan.length){y+=5;seite(25);z('Aktuelle Tabletten (früh - mittag - abend - nacht), früh '+uhrT(um.m)+', abends '+uhrT(um.a),11,dick);y+=1;plan.forEach(m=>z(m.name+':  '+ZEIT.map(([k])=>komma(m[k]||0)).join(' - '),10))}return d.output('arraybuffer')}
 self.__pdf=bauPdf;
 $('pdf').onclick=async()=>{try{$('pdfmsg').textContent=await gib('Messtagebuch-'+ymd(new Date())+'.pdf','application/pdf',bauPdf())?'PDF erstellt.':'Nicht gespeichert.'}catch(e){console.error(e);$('pdfmsg').textContent='PDF geht hier gerade nicht. Bitte „Als Text kopieren“ nutzen.'}};
 
@@ -215,7 +218,7 @@ const symOk=a=>Array.isArray(a)?a.filter(x=>typeof x==='string'&&x).slice(0,15).
 function pruefe(k,v){if(!v||typeof v!=='object')return null;let m;
  if((m=k.match(/^messungen\/[\w-]{1,40}$/))){const e={sys:zahlOk(v.sys,50,299),dia:zahlOk(v.dia,30,199),puls:zahlOk(v.puls,25,250),zucker:zahlOk(v.zucker,15,910),notiz:txt(v.notiz,200),datum:txt(v.datum,10),zeit:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.zeit)?v.zeit:'',tz:['morgens','abends'].includes(v.tz)?v.tz:'',kontext:['nüchtern','vor dem Essen','nach dem Essen','sonst'].includes(v.kontext)?v.kontext:'',ruhe:v.ruhe===true};const sy=symOk(v.symptome);if(sy.length)e.symptome=sy;if(e.sys==null||e.dia==null)e.sys=e.dia=e.puls=null;return tagOk(e.datum)&&(e.zeit||e.tz)&&(e.sys!=null||e.zucker!=null||e.notiz||sy.length)?e:null}
  if((m=k.match(/^tabletten\/(.+)$/)))return tagOk(m[1])&&Array.isArray(v.genommen)?{genommen:v.genommen.filter(x=>typeof x==='string').slice(0,200).map(x=>x.slice(0,90)),geplant:zahlOk(v.geplant,0,400)||0}:null;
- if(k==='einstellungen/plan')return Array.isArray(v.mittel)?{mittel:v.mittel.slice(0,60).filter(x=>x&&txt(x.name,80)).map(x=>({name:txt(x.name,80),...Object.fromEntries(ZEIT.map(([z])=>[z,zahlOk(x[z],0,20)||0]))}))}:null;
+ if(k==='einstellungen/plan')return Array.isArray(v.mittel)?{mittel:v.mittel.slice(0,60).filter(x=>x&&txt(x.name,80)).map(x=>({name:txt(x.name,80),...Object.fromEntries(ZEIT.map(([z])=>[z,zahlOk(x[z],0,20)||0]))})),um:umOk(v.um)}:null;
  if(k==='einstellungen/ziele')return{einheit:v.einheit==='mmol'?'mmol':'mg',...Object.fromEntries(ZF.map(i=>[i,zahlOk(v[i],30,299)])),...Object.fromEntries(ZZ.map(i=>[i,zahlOk(v[i],15,910)]))};
  if(k==='einstellungen/person')return{name:txt(v.name,80)};return null}
 /* Einlesen: Neues kommt immer dazu. Weicht Vorhandenes ab, entscheidet der Nutzer. */
